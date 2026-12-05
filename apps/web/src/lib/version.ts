@@ -1,5 +1,5 @@
 export const APP_VERSION: string = (import.meta.env.VITE_APP_VERSION as string) || 'dev';
-export const UPDATE_BASE = 'https://zubro-tv.vercel.app';
+export const UPDATE_BASE = 'https://zubrotv.vercel.app';
 
 export function vnum(v?: string): number {
   const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(v ?? '');

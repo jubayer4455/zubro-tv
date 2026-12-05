@@ -31,7 +31,7 @@ const DEFAULTS: Settings = {
   pinRows: [],
   subLang: 'auto',
   bgTrailer: true,
-  directoryUrl: (import.meta.env.VITE_DIRECTORY_URL as string) || 'https://zubro-tv.vercel.app',
+  directoryUrl: (import.meta.env.VITE_DIRECTORY_URL as string) || 'https://zubrotv.vercel.app',
 };
 
 let cache: Settings | null = null;
@@ -40,7 +40,7 @@ const listeners = new Set<() => void>();
 function load(): Settings {
   try {
     const saved = JSON.parse(localStorage.getItem('zubrotv:settings') || '{}') as Partial<Settings>;
-    if (saved.directoryUrl?.includes('workers.dev')) delete saved.directoryUrl;
+    if (saved.directoryUrl && /workers\.dev|zubro-tv\.vercel\.app/i.test(saved.directoryUrl)) delete saved.directoryUrl;
     return { ...DEFAULTS, ...saved };
   } catch {
     return { ...DEFAULTS };

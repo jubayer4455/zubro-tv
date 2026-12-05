@@ -27,7 +27,7 @@ function Card({ children }: { children: ReactNode }) {
   return <section className="space-y-3">{children}</section>;
 }
 
-const ONLINE_ADDON = 'https://zubro-tv.vercel.app/stremio/manifest.json';
+const ONLINE_ADDON = 'https://zubrotv.vercel.app/stremio/manifest.json';
 
 /** "Add Janala to Stremio" — the PC's own addon (full library) and the online one (per ISP). */
 function StremioCard() {
@@ -71,8 +71,8 @@ const CHECKS: { name: string; url: string; img?: boolean }[] = [
   { name: 'Movie info (http)', url: 'http://v3-cinemeta.strem.io/manifest.json' },
   { name: 'Covers (https)', url: 'https://image.tmdb.org/t/p/w92/pB8BM7pdSp6B6Ih7QZ4DrQ3PmJK.jpg', img: true },
   { name: 'Covers (http)', url: 'http://image.tmdb.org/t/p/w92/pB8BM7pdSp6B6Ih7QZ4DrQ3PmJK.jpg', img: true },
-  { name: 'ZUBRO TV directory (https)', url: 'https://zubro-tv.vercel.app/v1/whoami' },
-  { name: 'ZUBRO TV directory (http)', url: 'http://zubro-tv.vercel.app/v1/whoami' },
+  { name: 'ZUBRO TV directory (https)', url: 'https://zubrotv.vercel.app/v1/whoami' },
+  { name: 'ZUBRO TV directory (http)', url: 'http://zubrotv.vercel.app/v1/whoami' },
 ];
 function checkOne(c: { url: string; img?: boolean }): Promise<boolean> {
   return new Promise((ok) => {

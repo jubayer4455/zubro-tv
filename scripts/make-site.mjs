@@ -121,7 +121,7 @@ writeFileSync(
   ),
 );
 
-const SITE = 'https://zubro-tv.vercel.app';
+const SITE = 'https://zubrotv.vercel.app';
 writeFileSync(
   join(out, 'app/version.json'),
   JSON.stringify({

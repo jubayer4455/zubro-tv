@@ -14,14 +14,21 @@ export interface DirServer {
   reach: { asn: number; isp: string; ok: number; fail: number }[];
 }
 
-export const directoryBase = () => settings.get().directoryUrl.replace(/\/+$/, '');
+export const directoryBase = () => {
+  if (typeof location !== 'undefined' && /\.vercel\.app$/i.test(location.hostname)) {
+    return location.origin;
+  }
+  return settings.get().directoryUrl.replace(/\/+$/, '').replace('://zubro-tv.vercel.app', '://zubrotv.vercel.app');
+};
 const base = directoryBase;
 
 async function call<T>(path: string, init?: RequestInit, timeout = 8000): Promise<T | null> {
   const b = base();
   const first = await callOnce<T>(b, path, init, timeout);
   if (!first.network || !b.startsWith('https:')) return first.data;
-  // old TVs can't check some newer https certificates → try plain http
+  // Never downgrade to http: from an https: web origin (browsers block Mixed Content)
+  if (typeof location !== 'undefined' && location.protocol === 'https:') return first.data;
+  // old TVs on file:// can't check some newer https certificates → try plain http
   return (await callOnce<T>('http:' + b.slice(6), path, init, timeout)).data;
 }
 

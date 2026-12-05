@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { connectorFor, hasPersonalToken, titleKey, type HttpClient, type RawItem, type ServerEntry, type StreamSource, type Title } from '../../../packages/core/src/index';
 import { loadLibrary } from './library';
 
-const DIRECTORY = process.env.ZUBRO_DIRECTORY_URL || 'https://zubro-tv.vercel.app';
+const DIRECTORY = process.env.ZUBRO_DIRECTORY_URL || 'https://zubrotv.vercel.app';
 const PER_SERVER = 400;
 const RESOLVE_AGAIN = 4 * 86400_000;
 const UPLOAD_AGAIN = 7 * 86400_000;

@@ -12,7 +12,7 @@ import { homedir } from 'node:os';
 import { dirname, join, normalize, sep } from 'node:path';
 
 export const HUB_LEVEL = 5;
-const BASE = process.env.ZUBRO_UPDATE_URL || 'https://zubro-tv.vercel.app';
+const BASE = process.env.ZUBRO_UPDATE_URL || 'https://zubrotv.vercel.app';
 const DATA = process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, 'ZubroTV') : join(homedir(), '.zubrotv');
 const ROOT = join(DATA, 'web');
 
