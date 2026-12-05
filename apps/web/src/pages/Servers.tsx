@@ -1,8 +1,8 @@
-import { Camera, CheckCircle2, CircleDashed, Plus, QrCode, Radar, RefreshCw, ScanLine, Smartphone, Trash2, X } from 'lucide-react';
+import { Camera, CheckCircle2, CircleDashed, FileUp, Plus, Power, QrCode, Radar, RefreshCw, ScanLine, Smartphone, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, F, FocusWrap, Spinner, Zone } from '../components/ui';
 import { directory } from '../lib/directory';
-import { addServer, discover, refresh, removeServer, rescan } from '../lib/engine';
+import { addM3uFile, addServer, discover, refresh, removeServer, rescan, syncAdminNow, toggleServer } from '../lib/engine';
 import { t, useLang } from '../lib/i18n';
 import { isTV } from '../lib/platform';
 import { toast, useStore } from '../lib/store';
@@ -61,6 +61,30 @@ export function AddServerBox({ compact = false }: { compact?: boolean }) {
         )}
         <Button variant="ghost" className="text-sm" icon={<Smartphone className="h-4 w-4" />} onPress={() => setMode('pair')}>
           {t('usePhone')}
+        </Button>
+        <Button
+          variant="ghost"
+          className="text-sm"
+          icon={<FileUp className="h-4 w-4" />}
+          onPress={() => {
+            const inp = document.createElement('input');
+            inp.type = 'file';
+            inp.accept = '.m3u,.m3u8,audio/x-mpegurl,application/vnd.apple.mpegurl,text/plain';
+            inp.onchange = async () => {
+              const f = inp.files?.[0];
+              if (!f) return;
+              try {
+                const txt = await f.text();
+                const cnt = await addM3uFile(f.name, txt);
+                toast(`✓ ${f.name} (${cnt}টি চ্যানেল যোগ হয়েছে)`);
+              } catch (err) {
+                toast(err instanceof Error ? err.message : 'M3U ফাইল পড়া যায়নি', 'err');
+              }
+            };
+            inp.click();
+          }}
+        >
+          M3U ফাইল আপলোড
         </Button>
       </Zone>
       {mode === 'qr' && <QrScan onClose={() => setMode('none')} onResult={(v) => submit(v)} />}
@@ -210,12 +234,16 @@ function Pair({ onResult, onClose }: { onResult: (v: string) => void; onClose: (
 export function Servers() {
   useLang();
   const allServers = useStore((s) => s.servers);
-  const servers = allServers.filter((x) => x.enabled !== false);
+  const servers = allServers.filter((x) => x.enabled !== false || x.admin);
   const catalog = useStore((s) => s.catalog);
   const channels = useStore((s) => s.channels);
   const scan = useStore((s) => s.scan);
   const isp = useStore((s) => s.isp);
   const disc = useStore((s) => s.discovery);
+
+  useEffect(() => {
+    void syncAdminNow();
+  }, []);
   const counts = useMemo(() => {
     const m = new Map<string, number>();
     for (const tt of catalog) for (const src of tt.sources) m.set(src.serverId, (m.get(src.serverId) ?? 0) + 1);
@@ -255,27 +283,48 @@ export function Servers() {
         </div>
       )}
       <Zone className="mt-6 space-y-2">
-        {sorted.map((s) => (
-          <div key={s.id} className={`flex items-center gap-3 rounded-2xl bg-white/5 p-3 pl-4 ${s.reachable === false ? 'opacity-45' : ''}`}>
-            {s.reachable === undefined ? <Spinner className="h-5 w-5" /> : s.reachable ? <CheckCircle2 className="h-5 w-5 shrink-0 text-bd-green" /> : <CircleDashed className="h-5 w-5 shrink-0" />}
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <span className="truncate font-semibold">{s.name}</span>
-                <span className="shrink-0 rounded-md bg-white/10 px-1.5 py-0.5 text-[0.625rem] font-semibold uppercase tracking-wide text-white/70">{KIND_LABEL[s.kind] ?? s.kind}</span>
+        {sorted.map((s) => {
+          const isOff = s.enabled === false;
+          let hostStr = s.url;
+          try {
+            hostStr = new URL(s.url).host;
+          } catch {}
+          return (
+            <div key={s.id} className={`flex items-center gap-3 rounded-2xl bg-white/5 p-3 pl-4 ${isOff || s.reachable === false ? 'opacity-45' : ''}`}>
+              {isOff ? <CircleDashed className="h-5 w-5 shrink-0 text-white/40" /> : s.reachable === undefined ? <Spinner className="h-5 w-5" /> : s.reachable ? <CheckCircle2 className="h-5 w-5 shrink-0 text-bd-green" /> : <CircleDashed className="h-5 w-5 shrink-0" />}
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="truncate font-semibold">{s.name}</span>
+                  <span className="shrink-0 rounded-md bg-white/10 px-1.5 py-0.5 text-[0.625rem] font-semibold uppercase tracking-wide text-white/70">{KIND_LABEL[s.kind] ?? s.kind}</span>
+                  {s.admin && <span className="shrink-0 rounded-md bg-bd-green/20 px-1.5 py-0.5 text-[0.625rem] font-semibold text-bd-green">ডিফল্ট</span>}
+                </div>
+                <div className="truncate text-xs text-white/45">
+                  {hostStr}
+                  {isOff ? ' · বন্ধ রাখা হয়েছে' : s.reachable ? ` · ${s.latencyMs ?? 1} ms · ${counts.get(s.id) ?? 0} ${t('items')}` : s.reachable === false ? ` · ${t('notReachable')}` : ''}
+                </div>
               </div>
-              <div className="truncate text-xs text-white/45">
-                {new URL(s.url).host}
-                {s.reachable ? ` · ${s.latencyMs} ms · ${counts.get(s.id) ?? 0} ${t('items')}` : s.reachable === false ? ` · ${t('notReachable')}` : ''}
-              </div>
+              {s.admin ? (
+                <F
+                  onPress={() => toggleServer(s.id, isOff)}
+                  title={isOff ? 'চালু করুন' : 'বন্ধ করুন'}
+                  className={`flex h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-bold ${isOff ? 'bg-white/10 text-white/70' : 'bg-bd-green/20 text-bd-green'} hover:bg-white/20 [&.is-focused]:bg-white [&.is-focused]:text-black`}
+                >
+                  <Power className="h-3.5 w-3.5" />
+                  {isOff ? 'চালু করুন' : 'চালু'}
+                </F>
+              ) : (
+                <>
+                  <F onPress={() => rescan(s.id)} title={t('rescan')} className="grid h-10 w-10 place-items-center rounded-xl text-white/60 hover:bg-white/10 [&.is-focused]:bg-white [&.is-focused]:text-black">
+                    <RefreshCw className="h-4 w-4" />
+                  </F>
+                  <F onPress={() => removeServer(s.id)} title={t('remove')} className="grid h-10 w-10 place-items-center rounded-xl text-white/60 hover:bg-red-500/20 hover:text-red-300 [&.is-focused]:bg-red-500 [&.is-focused]:text-white">
+                    <Trash2 className="h-4 w-4" />
+                  </F>
+                </>
+              )}
             </div>
-            <F onPress={() => rescan(s.id)} title={t('rescan')} className="grid h-10 w-10 place-items-center rounded-xl text-white/60 hover:bg-white/10 [&.is-focused]:bg-white [&.is-focused]:text-black">
-              <RefreshCw className="h-4 w-4" />
-            </F>
-            <F onPress={() => removeServer(s.id)} title={t('remove')} className="grid h-10 w-10 place-items-center rounded-xl text-white/60 hover:bg-red-500/20 hover:text-red-300 [&.is-focused]:bg-red-500 [&.is-focused]:text-white">
-              <Trash2 className="h-4 w-4" />
-            </F>
-          </div>
-        ))}
+          );
+        })}
       </Zone>
     </div>
   );

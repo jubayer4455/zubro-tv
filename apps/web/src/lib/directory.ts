@@ -10,10 +10,12 @@ export interface DirServer {
   name: string;
   roots?: string[];
   verified: boolean;
+  admin?: boolean;
   reach: { asn: number; isp: string; ok: number; fail: number }[];
 }
 
-const base = () => settings.get().directoryUrl.replace(/\/+$/, '');
+export const directoryBase = () => settings.get().directoryUrl.replace(/\/+$/, '');
+const base = directoryBase;
 
 async function call<T>(path: string, init?: RequestInit, timeout = 8000): Promise<T | null> {
   const b = base();
@@ -41,7 +43,8 @@ const post = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'Cont
 
 export const directory = {
   whoami: () => call<{ asn: number; isp: string; city?: string }>('/v1/whoami'),
-  servers: async () => (await call<{ servers: DirServer[] }>('/v1/servers'))?.servers ?? [],
+  servers: async () => (await call<{ servers: DirServer[] }>(`/v1/servers?t=${Date.now()}`, { cache: 'no-store' }))?.servers ?? [],
+  serversFull: () => call<{ servers: DirServer[]; syncHash?: string }>(`/v1/servers?t=${Date.now()}`, { cache: 'no-store' }),
   /** Share a server. Secrets are stripped here AND again on the server. */
   submit(s: ServerEntry) {
     if (!settings.get().shareServers || s.kind === 'portal') return Promise.resolve(null);

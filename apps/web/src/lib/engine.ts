@@ -11,7 +11,10 @@ import {
   connectorFor,
   detectServer,
   expandDiscovered,
+  hashId,
   isLiveKind,
+  isPrivateIPv4,
+  parseM3U,
   probe,
   toServerEntry,
   type Channel,
@@ -24,7 +27,7 @@ import {
   type Title,
 } from '@janala/core';
 import { db } from './db';
-import { directory } from './directory';
+import { directory, directoryBase } from './directory';
 import { settings } from './settings';
 import { knownServers, probeAll } from './discover';
 import { fetchMeta } from './meta';
@@ -120,15 +123,41 @@ export function ensureMeta(tt: Title) {
 }
 
 // ── servers ─────────────────────────────────────────────────────────────────
+async function loadM3uWithFallback(s: ServerEntry): Promise<Channel[]> {
+  if (s.rawM3u) return parseM3U(s.rawM3u, s.url, s.id);
+  const conn = connectorFor('m3u')!;
+  try {
+    const ch = await conn.channels!(ctx(), s);
+    if (ch.length) return ch;
+  } catch {
+    /* try proxy fallback if public URL */
+  }
+  try {
+    const host = new URL(s.url).hostname;
+    if (!isPrivateIPv4(host)) {
+      const r = await fetch(`${directoryBase()}/v1/m3u-proxy?url=${encodeURIComponent(s.url)}&t=${Date.now()}`, { cache: 'no-store' });
+      if (r.ok) {
+        const txt = await r.text();
+        return parseM3U(txt, s.url, s.id);
+      }
+    }
+  } catch {
+    /* offline */
+  }
+  return [];
+}
+
 async function scanServer(s: ServerEntry) {
   const conn = connectorFor(s.kind);
   if (!conn) return;
   if (isLiveKind(s.kind)) {
     try {
-      const ch = await conn.channels!(ctx(), s);
+      const ch = s.kind === 'm3u' ? await loadM3uWithFallback(s) : await conn.channels!(ctx(), s);
       const others = useStore.getState().channels.filter((c) => c.serverId !== s.id);
       useStore.setState({ channels: [...others, ...ch] });
+      patchServer(s.id, { reachable: ch.length > 0, lastScan: Date.now() });
       await db.set('channels:' + s.id, ch);
+      await saveServers();
     } catch {
       /* offline */
     }
@@ -172,6 +201,99 @@ async function scanServer(s: ServerEntry) {
   }
 }
 
+let lastSyncHash = '';
+let syncingAdmin = false;
+
+/**
+ * Instant lightweight sync with /v1/servers so any M3U or FTP server added, edited,
+ * toggled off, or deleted in the Owner Admin Panel (/admin) updates in the app right away.
+ */
+export async function syncAdminNow(force = false): Promise<boolean> {
+  if (syncingAdmin) return false;
+  syncingAdmin = true;
+  try {
+    const res = await directory.serversFull();
+    if (!res?.servers) return false;
+    if (!force && res.syncHash && res.syncHash === lastSyncHash) return false;
+    if (res.syncHash) lastSyncHash = res.syncHash;
+
+    const dir = res.servers;
+    const dirById = new Map(dir.map((d) => [d.id, d]));
+    const prev = useStore.getState().servers;
+    const next: ServerEntry[] = [];
+    const removedIds: string[] = [];
+    const toScan: ServerEntry[] = [];
+
+    for (const s of prev) {
+      const d = dirById.get(s.id);
+      const wasAdminOrLegacyM3u = s.admin || (s.source === 'directory' && s.id.startsWith('s_') && s.kind === 'm3u');
+      if (wasAdminOrLegacyM3u && !d) {
+        // Admin turned off or deleted this default playlist/server in /admin → remove immediately!
+        removedIds.push(s.id);
+        continue;
+      }
+      if (d) {
+        const updated: ServerEntry = {
+          ...s,
+          name: s.source === 'user' ? s.name : d.name,
+          url: d.url,
+          kind: d.kind,
+          admin: !!d.admin,
+          enabled: s.userDisabled ? false : s.enabled !== false,
+        };
+        if (updated.enabled !== false && isLiveKind(updated.kind) && (force || s.url !== d.url || !s.lastScan)) {
+          toScan.push(updated);
+        }
+        next.push(updated);
+        dirById.delete(s.id);
+      } else {
+        next.push(s);
+      }
+    }
+
+    // Newly added servers/playlists from /admin or directory
+    for (const d of dirById.values()) {
+      const entry: ServerEntry = {
+        id: d.id,
+        url: d.url,
+        kind: d.kind,
+        name: d.name,
+        roots: d.roots,
+        source: 'directory',
+        admin: !!d.admin,
+        enabled: true,
+        reachable: isLiveKind(d.kind) ? true : undefined,
+      };
+      next.unshift(entry);
+      if (isLiveKind(entry.kind)) toScan.push(entry);
+    }
+
+    if (removedIds.length) {
+      const remSet = new Set(removedIds);
+      useStore.setState((st) => ({
+        servers: next,
+        channels: st.channels.filter((c) => !remSet.has(c.serverId)),
+      }));
+      for (const id of removedIds) {
+        items.delete(id);
+        await db.del('channels:' + id);
+        await db.del('items:' + id);
+      }
+    } else {
+      useStore.setState({ servers: next });
+    }
+    await saveServers();
+
+    if (toScan.length) {
+      await Promise.all(toScan.map((s) => scanServer(s)));
+    }
+    rebuild();
+    return toScan.length > 0 || removedIds.length > 0;
+  } finally {
+    syncingAdmin = false;
+  }
+}
+
 let refreshing = false;
 let refreshAgain = false;
 /** Probe everything, update the community stats, scan stale servers. */
@@ -182,20 +304,19 @@ export async function refresh(force = false) {
   }
   refreshing = true;
   try {
-    // 1) merge community servers (they arrive without secrets)
-    const dir = await directory.servers();
-    const mine = useStore.getState().servers;
-    const ids = new Set(mine.map((s) => s.id));
-    const added = dir
-      .filter((d) => !ids.has(d.id))
-      .map<ServerEntry>((d) => ({ id: d.id, url: d.url, kind: d.kind, name: d.name, roots: d.roots, source: 'directory', enabled: true }));
-    if (added.length) useStore.setState({ servers: [...mine, ...added] });
+    // 1) sync admin & community servers immediately (handles additions, renames & deletions)
+    await syncAdminNow(force);
 
-    // 2) which ones work on this ISP?
+    // 2) which ones work on this ISP? (M3U playlists are validated by loading channels directly, never dropped by 3.5s probe)
     const list = enabledServers();
     const results: { id: string; ok: boolean; kind?: string }[] = [];
     await Promise.all(
       list.map(async (s) => {
+        if (s.kind === 'm3u') {
+          patchServer(s.id, { reachable: true, latencyMs: s.latencyMs ?? 50 });
+          results.push({ id: s.id, ok: true, kind: s.kind });
+          return;
+        }
         const target = s.roots?.[0] ? new URL(encodeURI(s.roots[0]), s.url).toString() : s.url;
         const r = await probe(ctx(), target, 3500);
         patchServer(s.id, { reachable: r.ok, latencyMs: r.ms });
@@ -269,6 +390,16 @@ export async function init() {
   });
   refresh().then(() => discover());
   setInterval(() => (refresh(), discover()), RESCAN_AFTER);
+  // Real-time Admin Panel sync: check every 25s while visible & immediately on focus
+  setInterval(() => {
+    if (typeof document === 'undefined' || document.visibilityState === 'visible') void syncAdminNow();
+  }, 25_000);
+  if (typeof window !== 'undefined') {
+    window.addEventListener('focus', () => void syncAdminNow());
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') void syncAdminNow();
+    });
+  }
 }
 
 /** User typed / scanned / paired a link. Returns how many servers were added. */
@@ -387,11 +518,60 @@ export async function discover(force = false) {
 }
 
 export async function removeServer(id: string) {
-  useStore.setState((s) => ({ servers: s.servers.map((x) => (x.id === id ? { ...x, enabled: false } : x)), channels: s.channels.filter((c) => c.serverId !== id) }));
+  const cur = useStore.getState().servers.find((x) => x.id === id);
+  if (cur?.admin) {
+    // Admin default server: toggle off locally rather than permanently deleting, so user can re-enable anytime
+    return toggleServer(id, false);
+  }
+  useStore.setState((s) => ({
+    servers: s.servers.filter((x) => x.id !== id),
+    channels: s.channels.filter((c) => c.serverId !== id),
+  }));
   items.delete(id);
   await db.del('items:' + id);
+  await db.del('channels:' + id);
   await saveServers();
   rebuild();
+}
+
+export async function toggleServer(id: string, on: boolean) {
+  const s = useStore.getState().servers.find((x) => x.id === id);
+  if (!s) return;
+  const updated: ServerEntry = { ...s, enabled: on, userDisabled: !on };
+  useStore.setState((st) => ({
+    servers: st.servers.map((x) => (x.id === id ? updated : x)),
+    channels: on ? st.channels : st.channels.filter((c) => c.serverId !== id),
+  }));
+  await saveServers();
+  if (on) await scanServer(updated);
+  rebuild();
+}
+
+/** Upload an .m3u / .m3u8 file directly from user's phone, TV, or PC. */
+export async function addM3uFile(fileName: string, content: string): Promise<number> {
+  const cleanTitle = fileName.replace(/\.(m3u8?|txt)$/i, '').trim() || 'My Playlist';
+  const fakeUrl = `https://local.zubrotv/${encodeURIComponent(cleanTitle)}.m3u`;
+  const id = 'u_' + hashId(fakeUrl + ':' + content.length);
+  const parsed = parseM3U(content, 'https://local.zubrotv/', id);
+  if (!parsed.length) throw new Error('এই ফাইলে কোনো চ্যানেল পাওয়া যায়নি');
+  const entry: ServerEntry = {
+    id,
+    url: fakeUrl,
+    kind: 'm3u',
+    name: cleanTitle,
+    source: 'user',
+    enabled: true,
+    reachable: true,
+    latencyMs: 1,
+    lastScan: Date.now(),
+    rawM3u: content,
+  };
+  const others = useStore.getState().servers.filter((x) => x.id !== id);
+  const otherCh = useStore.getState().channels.filter((c) => c.serverId !== id);
+  useStore.setState({ servers: [entry, ...others], channels: [...parsed, ...otherCh] });
+  await db.set('channels:' + id, parsed);
+  await saveServers();
+  return parsed.length;
 }
 
 export async function rescan(id: string) {

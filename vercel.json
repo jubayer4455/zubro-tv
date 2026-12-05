@@ -2,7 +2,7 @@
   "version": 2,
   "framework": null,
   "installCommand": "npm ci",
-  "buildCommand": "APP_VERSION=1.0.2 npm run build -w apps/web && APP_VERSION=1.0.2 node scripts/make-site.mjs",
+  "buildCommand": "APP_VERSION=1.0.5 npm run build -w apps/web && APP_VERSION=1.0.5 node scripts/make-site.mjs",
   "outputDirectory": "site/public",
   "rewrites": [
     { "source": "/admin", "destination": "/admin.html" },
@@ -24,6 +24,14 @@
     {
       "source": "/icon.svg",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, immutable" }]
+    },
+    {
+      "source": "/playlists/:file*",
+      "headers": [
+        { "key": "Access-Control-Allow-Origin", "value": "*" },
+        { "key": "Content-Type", "value": "audio/x-mpegurl; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=60" }
+      ]
     }
   ]
 }

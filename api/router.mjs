@@ -85,6 +85,24 @@ function clean(s, max = 120) {
     .slice(0, max);
 }
 
+function isSafePublicUrl(raw) {
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+    const h = u.hostname.toLowerCase();
+    if (h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.internal') || h === '0.0.0.0' || h === '::1' || h.includes(':')) return false;
+    if (/^\d+\.\d+\.\d+\.\d+$/.test(h)) {
+      const [a, b] = h.split('.').map(Number);
+      if (a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224) {
+        return false;
+      }
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function parseAppConfig(row) {
   const raw = row || {};
   let primaryCode = '77245';
@@ -250,7 +268,82 @@ export default async function handler(req, res) {
       return sendJson(res, 200, { asn, isp: isp || 'Local Broadband ISP', country, city }, 'private, max-age=300');
     }
 
-    // 3. Directory Servers (Admin Default M3U + Admin Default FTP + Community Verified)
+    // 2b. Public M3U Playlist & HLS Stream CORS/HTTP Proxy (for Web & WebView compatibility)
+    if (path === '/v1/m3u-proxy' && req.method === 'GET') {
+      const target = String(urlObj.searchParams.get('url') || '').trim();
+      if (!isSafePublicUrl(target)) return sendJson(res, 400, { error: 'Invalid public URL' });
+      const r = await fetch(target, {
+        headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) ZubroTV/1.0' },
+        redirect: 'follow',
+        signal: AbortSignal.timeout(12000),
+      });
+      if (!r.ok) return sendJson(res, r.status, { error: 'Upstream failed' });
+      const text = await r.text();
+      setCors(res);
+      res.setHeader('Cache-Control', 'no-store, max-age=0');
+      res.setHeader('Content-Type', 'audio/x-mpegurl; charset=utf-8');
+      return res.status(200).send(text.slice(0, 8 * 1024 * 1024));
+    }
+
+    if (path === '/v1/hls-proxy' && req.method === 'GET') {
+      const target = String(urlObj.searchParams.get('url') || '').trim();
+      const ua = String(urlObj.searchParams.get('ua') || '').trim();
+      if (!isSafePublicUrl(target)) return sendJson(res, 400, { error: 'Invalid stream URL' });
+      const r = await fetch(target, {
+        headers: {
+          'User-Agent': ua || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+          Accept: '*/*',
+        },
+        redirect: 'follow',
+        signal: AbortSignal.timeout(9000),
+      });
+      if (!r.ok) return res.status(r.status).end();
+      const finalUrl = r.url || target;
+      const ct = (r.headers.get('content-type') || '').toLowerCase();
+      const buf = Buffer.from(await r.arrayBuffer());
+      if (buf.length > 7 * 1024 * 1024) return res.status(413).end();
+
+      const headStr = buf.subarray(0, Math.min(buf.length, 256)).toString('utf8');
+      const isManifest = headStr.includes('#EXTM3U') || ct.includes('mpegurl') || /\.m3u8(\?|$)/i.test(finalUrl);
+
+      setCors(res);
+      if (isManifest) {
+        const rawText = buf.toString('utf8');
+        const uaParam = ua ? `&ua=${encodeURIComponent(ua)}` : '';
+        const rewritten = rawText
+          .split(/\r?\n/)
+          .map((line) => {
+            const t = line.trim();
+            if (!t) return line;
+            if (t.startsWith('#')) {
+              return line.replace(/URI="([^"]+)"/g, (_m, uri) => {
+                try {
+                  const abs = new URL(uri, finalUrl).toString();
+                  return `URI="/v1/hls-proxy?url=${encodeURIComponent(abs)}${uaParam}"`;
+                } catch {
+                  return _m;
+                }
+              });
+            }
+            try {
+              const abs = new URL(t, finalUrl).toString();
+              return `/v1/hls-proxy?url=${encodeURIComponent(abs)}${uaParam}`;
+            } catch {
+              return line;
+            }
+          })
+          .join('\n');
+        res.setHeader('Cache-Control', 'no-store, max-age=0');
+        res.setHeader('Content-Type', 'application/vnd.apple.mpegurl; charset=utf-8');
+        return res.status(200).send(rewritten);
+      }
+
+      res.setHeader('Cache-Control', 'public, max-age=10');
+      res.setHeader('Content-Type', ct || 'video/mp2t');
+      return res.status(200).send(buf);
+    }
+
+    // 3. Directory Servers (Admin Default M3U + Admin Default FTP + Community Verified — Instant Sync!)
     if (path === '/v1/servers' && req.method === 'GET') {
       const [pls, ftps, comm] = await Promise.all([
         sbRest('zubro_playlists?select=*&is_active=eq.true&order=sort_order.asc'),
@@ -271,6 +364,7 @@ export default async function handler(req, res) {
           kind: 'm3u',
           name: p.name || 'ZUBRO Live TV',
           verified: true,
+          admin: true,
           reach: [],
         });
       }
@@ -293,6 +387,7 @@ export default async function handler(req, res) {
           kind,
           name: f.name || 'BDIX Server',
           verified: true,
+          admin: true,
           reach: [],
         });
       }
@@ -307,11 +402,13 @@ export default async function handler(req, res) {
           name: c.name,
           roots: Array.isArray(c.roots) ? c.roots : undefined,
           verified: c.status === 'verified',
+          admin: false,
           reach: Array.isArray(c.reach) ? c.reach : [],
         });
       }
 
-      return sendJson(res, 200, { servers, updatedAt: Date.now() }, 'public, max-age=30, s-maxage=30, stale-while-revalidate=120');
+      const syncHash = sha256(servers.filter((s) => s.admin).map((s) => `${s.id}:${s.name}:${s.url}`).join('|'));
+      return sendJson(res, 200, { servers, syncHash, updatedAt: Date.now() }, 'no-store, max-age=0');
     }
 
     if (path === '/v1/servers' && req.method === 'POST') {
@@ -571,6 +668,37 @@ export default async function handler(req, res) {
         });
         if (!r.ok) return sendJson(res, 401, { error: 'Unauthorized' });
         return sendJson(res, 200, { ok: true });
+      }
+
+      if (path === '/v1/admin/test-m3u' && req.method === 'POST') {
+        const b = typeof req.body === 'object' ? req.body : JSON.parse(req.body || '{}');
+        const m3uUrl = String(b.url || '').trim();
+        if (!isSafePublicUrl(m3uUrl)) return sendJson(res, 400, { ok: false, error: 'শুধু পাবলিক http/https M3U লিংক টেস্ট করা যাবে' });
+        try {
+          const r = await fetch(m3uUrl, {
+            headers: { 'User-Agent': 'Mozilla/5.0 ZubroTV-Checker/1.0' },
+            signal: AbortSignal.timeout(9000),
+          });
+          if (!r.ok) return sendJson(res, 200, { ok: false, error: `সার্ভার রেসপন্স: HTTP ${r.status}` });
+          const txt = await r.text();
+          const lines = txt.split(/\r?\n/);
+          const streamUrls = lines.map((l) => l.trim()).filter((l) => l && !l.startsWith('#') && /^https?:\/\//i.test(l));
+          if (!streamUrls.length) return sendJson(res, 200, { ok: false, error: 'এই লিংকে কোনো চ্যানেল পাওয়া যায়নি' });
+          const samples = streamUrls.slice(0, 6);
+          let alive = 0;
+          await Promise.all(
+            samples.map(async (su) => {
+              try {
+                const sr = await fetch(su, { method: 'GET', signal: AbortSignal.timeout(3500) });
+                if (sr.ok) alive++;
+                await sr.body?.cancel?.().catch(() => {});
+              } catch {}
+            }),
+          );
+          return sendJson(res, 200, { ok: true, total: streamUrls.length, sampleChecked: samples.length, sampleAlive: alive });
+        } catch (err) {
+          return sendJson(res, 200, { ok: false, error: 'লিংকটি খোলা যাচ্ছে না (Timeout / Offline)' });
+        }
       }
 
       if (path === '/v1/admin/playlists' && req.method === 'POST') {

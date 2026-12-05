@@ -27,6 +27,8 @@ export interface VideoProps {
   style?: React.CSSProperties;
   /** playback speed */
   rate?: number;
+  /** timeout in ms if stream never starts */
+  stallMs?: number;
   poster?: string;
   subs?: { url: string; label: string; lang?: string }[];
   /** subtitle languages to switch on automatically, in order (ISO 639-2). [] = keep off */
@@ -75,7 +77,7 @@ type NativeAudio = { length: number; [i: number]: { label: string; language: str
 
 /** <video> that plays files and HLS everywhere (hls.js where the browser can't). */
 export const Video = forwardRef<HTMLVideoElement | null, VideoProps>(function Video(
-  { src, hls, startAt, autoPlay = true, className, style, rate = 1, poster, subs, autoSub, onError, onTime, onPlaying, onState, onTracks, onMuted },
+  { src, hls, startAt, autoPlay = true, className, style, rate = 1, stallMs = 20000, poster, subs, autoSub, onError, onTime, onPlaying, onState, onTracks, onMuted },
   outer,
 ) {
   const ref = useRef<HTMLVideoElement>(null);
@@ -244,10 +246,10 @@ export const Video = forwardRef<HTMLVideoElement | null, VideoProps>(function Vi
       publish();
     };
     const onErr = () => onError?.(v.error?.message || 'media error ' + (v.error?.code ?? ''));
-    // a file that never starts (unsupported codec) → treat as error after 20s
+    // a file that never starts (unsupported codec or offline live stream) → treat as error after stallMs
     const stall = window.setTimeout(() => {
       if (!v.currentTime && v.readyState < 2) onError?.('timeout');
-    }, 20000);
+    }, stallMs);
     v.addEventListener('loadedmetadata', onMeta);
     v.addEventListener('error', onErr);
     const onTT = () => {

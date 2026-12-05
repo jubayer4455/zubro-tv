@@ -30,6 +30,12 @@ export interface ServerEntry {
   lastScan?: number;
   source?: 'user' | 'directory' | 'discovered';
   enabled?: boolean;
+  /** Managed from the ZUBRO TV owner admin panel (/admin) */
+  admin?: boolean;
+  /** User explicitly toggled off an admin/default server locally */
+  userDisabled?: boolean;
+  /** Inline M3U text uploaded directly from the user's device */
+  rawM3u?: string;
 }
 
 export interface MediaFile {
@@ -80,6 +86,7 @@ export interface Channel {
   logo?: string;
   category?: string;
   url: string;
+  ua?: string;
 }
 
 export interface DirEntry {

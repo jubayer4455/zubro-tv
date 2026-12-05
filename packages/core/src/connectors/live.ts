@@ -62,11 +62,14 @@ export function parseM3U(text: string, base: string, serverId: string): Channel[
       const logo = line.match(/tvg-logo="([^"]*)"/)?.[1];
       const group = line.match(/group-title="([^"]*)"/)?.[1];
       const id = line.match(/tvg-id="([^"]*)"/)?.[1];
-      pending = { name, logo: logo || undefined, category: group || undefined, id: id || name };
+      const ua = line.match(/http-user-agent="([^"]*)"/)?.[1];
+      pending = { name, logo: logo || undefined, category: group || undefined, id: id || name, ua: ua || undefined };
+    } else if (line.startsWith('#EXTVLCOPT:http-user-agent=') && pending) {
+      pending.ua = line.slice('#EXTVLCOPT:http-user-agent='.length).trim() || pending.ua;
     } else if (!line.startsWith('#') && pending) {
       try {
         const url = new URL(line, base).toString();
-        out.push({ id: String(pending.id), serverId, name: pending.name || url, logo: pending.logo, category: pending.category, url });
+        out.push({ id: String(pending.id), serverId, name: pending.name || url, logo: pending.logo, category: pending.category, url, ua: pending.ua });
       } catch {
         /* skip bad line */
       }

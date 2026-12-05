@@ -75,13 +75,17 @@
       <div class="grid2" style="margin-top:16px">
         <div class="card">
           <h3>➕ ডিফল্ট Live TV (M3U) যোগ করুন</h3>
-          <p class="muted">এখানে যোগ করা M3U চ্যানেলগুলো সব ইউজারের ZUBRO TV অ্যাপে অটোমেটিক চলে যাবে।</p>
+          <p class="muted">এখানে যোগ, চালু বা বন্ধ করলে ইউজারের ZUBRO TV অ্যাপে সাথে সাথে লাইভ সিঙ্ক হয়ে যাবে!</p>
           <div style="display:grid;gap:8px;margin-top:12px">
-            <input id="plName" placeholder="নাম (যেমন: ZUBRO Sports & Bangla)" />
+            <input id="plName" placeholder="নাম (যেমন: ZUBRO Bangla & Sports)" />
             <input id="plUrl" placeholder="https://example.com/playlist.m3u" />
-            <button class="g" id="addPl">+ M3U প্লেলিস্ট যোগ করুন</button>
+            <div class="row">
+              <button class="g" id="addPl" style="flex:1">+ M3U প্লেলিস্ট যোগ করুন</button>
+              <button type="button" id="testPl">🔍 লিংক টেস্ট করুন</button>
+            </div>
+            <p id="plTestMsg" class="muted" style="font-size:13px"></p>
           </div>
-          <div id="plList" style="margin-top:14px"></div>
+          <div id="plList" style="margin-top:12px"></div>
         </div>
 
         <div class="card">
@@ -196,7 +200,7 @@ function renderLists(pls, srvs){
   window.__pls = pls || [];
   window.__srvs = srvs || [];
   document.getElementById('plList').innerHTML = (pls||[]).map(function(p,i){
-    return '<div class="card" style="padding:10px 12px"><div class="row" style="justify-content:space-between"><div><b>'+esc(p.name)+'</b> '+(p.is_active?'<span style="color:#4ade80;font-size:12px">● চালু</span>':'<span class="muted">● বন্ধ</span>')+'<div class="muted" style="font-size:12px;word-break:break-all">'+esc(p.m3u_url)+'</div></div><div class="row"><button data-pltog="'+i+'">'+(p.is_active?'বন্ধ':'চালু')+'</button><button class="r" data-pldel="'+p.id+'">মুছুন</button></div></div></div>';
+    return '<div class="card" style="padding:10px 12px"><div class="row" style="justify-content:space-between"><div><b>'+esc(p.name)+'</b> '+(p.is_active?'<span style="color:#4ade80;font-size:12px">● চালু</span>':'<span class="muted">● বন্ধ</span>')+'<div class="muted" style="font-size:12px;word-break:break-all">'+esc(p.m3u_url)+'</div><div id="plchk_'+i+'" class="muted" style="font-size:12px;color:#86efac"></div></div><div class="row"><button data-plchk="'+i+'">চেক</button><button data-pltog="'+i+'">'+(p.is_active?'বন্ধ':'চালু')+'</button><button class="r" data-pldel="'+p.id+'">মুছুন</button></div></div></div>';
   }).join('');
   document.getElementById('srvList').innerHTML = (srvs||[]).map(function(s,i){
     return '<div class="card" style="padding:10px 12px"><div class="row" style="justify-content:space-between"><div><b>'+esc(s.name)+'</b> <span class="muted">('+esc(s.isp_name)+')</span> '+(s.is_active?'<span style="color:#4ade80;font-size:12px">● চালু</span>':'<span class="muted">● বন্ধ</span>')+'<div class="muted" style="font-size:12px;word-break:break-all">'+esc(s.server_url)+'</div></div><div class="row"><button data-srvtog="'+i+'">'+(s.is_active?'বন্ধ':'চালু')+'</button><button class="r" data-srvdel="'+s.id+'">মুছুন</button></div></div></div>';
@@ -316,8 +320,29 @@ document.getElementById('addPl').onclick=function(){
   });
 };
 
+document.getElementById('testPl').onclick=function(){
+  var u=document.getElementById('plUrl').value.trim(), m=document.getElementById('plTestMsg');
+  if(!u)return alert('প্রথমে M3U লিংক দিন');
+  m.style.color='#93c5fd'; m.textContent='⏳ প্লেলিস্ট ও চ্যানেল চেক করা হচ্ছে…';
+  api('/test-m3u',{method:'POST',body:JSON.stringify({url:u})}).then(function(r){
+    if(!r.ok){m.style.color='#fda4af';m.textContent='❌ '+(r.error||'কাজ করছে না');return;}
+    m.style.color=r.sampleAlive>0?'#4ade80':'#fbbf24';
+    m.textContent='✅ মোট '+bn(r.total)+'টি চ্যানেল পাওয়া গেছে (স্যাম্পল টেস্টে '+bn(r.sampleAlive)+'/'+bn(r.sampleChecked)+'টি স্ট্রিম সচল)';
+  }).catch(function(){m.style.color='#fda4af';m.textContent='❌ চেক করা যায়নি';});
+};
+
 document.getElementById('plList').onclick=function(e){
-  var t=e.target.closest('button[data-pltog]'), d=e.target.closest('button[data-pldel]');
+  var c=e.target.closest('button[data-plchk]'), t=e.target.closest('button[data-pltog]'), d=e.target.closest('button[data-pldel]');
+  if(c){
+    var idx=+c.dataset.plchk, p0=window.__pls[idx], el=document.getElementById('plchk_'+idx);
+    if(el){el.style.color='#93c5fd';el.textContent='চেক হচ্ছে…';}
+    api('/test-m3u',{method:'POST',body:JSON.stringify({url:p0.m3u_url})}).then(function(r){
+      if(!el)return;
+      if(!r.ok){el.style.color='#fda4af';el.textContent='❌ '+(r.error||'ডেড লিংক');return;}
+      el.style.color=r.sampleAlive>0?'#4ade80':'#fbbf24';
+      el.textContent='✓ '+bn(r.total)+'টি চ্যানেল ('+bn(r.sampleAlive)+'/'+bn(r.sampleChecked)+'টি স্যাম্পল চালু)';
+    });
+  }
   if(t){var p=window.__pls[+t.dataset.pltog]; api('/playlists',{method:'POST',body:JSON.stringify(Object.assign({},p,{is_active:!p.is_active}))}).then(start);}
   if(d&&confirm('মুছে ফেলবেন?')){api('/playlists?id='+encodeURIComponent(d.dataset.pldel),{method:'DELETE'}).then(start);}
 };
