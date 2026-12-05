@@ -5,7 +5,21 @@ const SUPABASE_KEY =
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVxbWV3cW5od3JhdWhzY2J5c2x6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMyNjc5NDgsImV4cCI6MjEwODg0Mzk0OH0.yLbFS7Mrkg0jsqyl0Yzb96IwfCmqQqxmTucjS5Ppcxw';
 const GH_REPO = 'jubayer4455/zubro-tv';
-const SITE_URL = 'https://zubro-tv.vercel.app';
+const SITE_URL = 'https://zubrotv.vercel.app';
+const DEFAULT_APK_URL = `https://github.com/${GH_REPO}/releases/download/beta/ZubroTV-Android.apk`;
+
+const BUILTIN_CODES = {
+  '77245': { code: '77245', label: 'Android TV / ফোন APK', file: 'ZubroTV-Android.apk', platform: 'android' },
+  '777':   { code: '777',   label: 'Android TV / ফোন APK (আল্ট্রা-শর্ট)', file: 'ZubroTV-Android.apk', platform: 'android' },
+  '88245': { code: '88245', label: 'Samsung Smart TV (.wgt)', file: 'ZubroTV-Samsung.wgt', platform: 'samsung' },
+  '99245': { code: '99245', label: 'LG Smart TV (.ipk)', file: 'ZubroTV-LG.ipk', platform: 'lg' },
+  '11245': { code: '11245', label: 'Windows PC Hub (.zip)', file: 'ZubroTV-Windows.zip', platform: 'windows' },
+  '22245': { code: '22245', label: 'Mac Hub (.zip)', file: 'ZubroTV-Mac.zip', platform: 'mac' },
+};
+
+function releaseAssetUrl(file) {
+  return `https://github.com/${GH_REPO}/releases/download/beta/${encodeURIComponent(file)}`;
+}
 
 function hashId(s) {
   let h = 0x811c9dc5;
@@ -31,6 +45,7 @@ async function sbRest(path, { method = 'GET', body, prefer } = {}) {
     method,
     headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(8000),
   });
   const text = await r.text();
   let data = null;
@@ -48,7 +63,7 @@ async function sbRpc(fn, args) {
 
 function setCors(res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, POST, DELETE, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 }
 
@@ -70,6 +85,74 @@ function clean(s, max = 120) {
     .slice(0, max);
 }
 
+function parseAppConfig(row) {
+  const raw = row || {};
+  let primaryCode = '77245';
+  let aftvCode = '';
+  let customCodes = [];
+
+  const dc = String(raw.downloader_code || '').trim();
+  if (dc.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(dc);
+      if (parsed.primaryCode && /^\d{3,8}$/.test(String(parsed.primaryCode))) primaryCode = String(parsed.primaryCode);
+      if (parsed.aftvCode && /^\d{4,8}$/.test(String(parsed.aftvCode))) aftvCode = String(parsed.aftvCode);
+      if (Array.isArray(parsed.customCodes)) {
+        customCodes = parsed.customCodes
+          .filter((c) => c && /^\d{3,8}$/.test(String(c.code || '')) && /^https?:\/\//i.test(String(c.url || '')))
+          .map((c) => ({ code: String(c.code), label: clean(c.label || 'Custom Download', 60), url: String(c.url).trim() }));
+      }
+    } catch {}
+  } else if (/^\d{3,8}$/.test(dc)) {
+    primaryCode = dc;
+  }
+
+  let apkUrl = String(raw.apk_download_url || '').trim();
+  if (!apkUrl || /releases\/latest\/download\/zubro-tv\.apk/i.test(apkUrl)) {
+    apkUrl = DEFAULT_APK_URL;
+  }
+
+  const announcement = String(raw.announcement || '').trim();
+  const defaultOldNotice = /ZUBRO TV 2\.0 — Now with Live TV/i.test(announcement);
+
+  return {
+    latestVersion: String(raw.latest_version || '1.0.2'),
+    apkUrl,
+    primaryCode,
+    aftvCode,
+    customCodes,
+    announcement: defaultOldNotice ? '' : announcement,
+  };
+}
+
+async function loadConfig() {
+  try {
+    const r = await sbRest('zubro_app_config?select=*&id=eq.1');
+    const row = Array.isArray(r.data) ? r.data[0] : null;
+    return parseAppConfig(row);
+  } catch {
+    return parseAppConfig(null);
+  }
+}
+
+function resolveShortCode(codeStr, cfg) {
+  const c = String(codeStr || '').trim();
+  if (!c) return null;
+
+  for (const item of cfg.customCodes) {
+    if (item.code === c) return { code: c, label: item.label, url: item.url, platform: 'custom' };
+  }
+  if (c === cfg.primaryCode || (cfg.aftvCode && c === cfg.aftvCode)) {
+    return { code: c, label: 'ZUBRO TV — Android TV / ফোন APK', url: cfg.apkUrl || DEFAULT_APK_URL, platform: 'android' };
+  }
+  const b = BUILTIN_CODES[c];
+  if (b) {
+    const url = b.platform === 'android' ? cfg.apkUrl || DEFAULT_APK_URL : releaseAssetUrl(b.file);
+    return { code: b.code, label: b.label, url, platform: b.platform };
+  }
+  return null;
+}
+
 export default async function handler(req, res) {
   setCors(res);
   if (req.method === 'OPTIONS') return res.status(204).end();
@@ -79,25 +162,81 @@ export default async function handler(req, res) {
   const path = rawPath.startsWith('/') ? rawPath : '/' + rawPath;
 
   try {
-    // 1. Direct App Binary Downloads → GitHub Releases (latest / beta)
+    // 1. Direct App Binary Downloads → GitHub Releases (beta / latest)
     const dlMatch = path.match(/^\/download\/([\w.-]+\.(apk|zip|exe|wgt|ipk))$/i);
     if (dlMatch) {
       const file = dlMatch[1];
       res.setHeader('Cache-Control', 'no-store');
-      return res.redirect(302, `https://github.com/${GH_REPO}/releases/download/beta/${encodeURIComponent(file)}`);
+      if (/^ZubroTV-Android\.apk$/i.test(file)) {
+        const cfg = await loadConfig();
+        return res.redirect(302, cfg.apkUrl || DEFAULT_APK_URL);
+      }
+      return res.redirect(302, releaseAssetUrl(file));
     }
 
-    // 2. WhoAmI (ISP & ASN detection)
+    // 1b. Android TV Downloader Short-Code Redirects: /77245, /777, /d/77245, etc.
+    const shortMatch = path.match(/^\/(?:d\/)?(\d{3,8})$/);
+    if (shortMatch) {
+      const code = shortMatch[1];
+      const cfg = await loadConfig();
+      const target = resolveShortCode(code, cfg);
+      res.setHeader('Cache-Control', 'no-store');
+      if (target) return res.redirect(302, target.url);
+      return res.redirect(302, `/d?err=1&c=${encodeURIComponent(code)}`);
+    }
+
+    // 1c. Public Config & Short-Code Lookup APIs
+    if (path === '/v1/config' && req.method === 'GET') {
+      const cfg = await loadConfig();
+      const codes = [
+        { code: cfg.primaryCode, label: 'Android TV / ফোন APK', platform: 'android', url: `/d/${cfg.primaryCode}` },
+        { code: '88245', label: 'Samsung Smart TV (.wgt)', platform: 'samsung', url: '/d/88245' },
+        { code: '99245', label: 'LG Smart TV (.ipk)', platform: 'lg', url: '/d/99245' },
+        { code: '11245', label: 'Windows PC Hub (.zip)', platform: 'windows', url: '/d/11245' },
+        { code: '22245', label: 'Mac Hub (.zip)', platform: 'mac', url: '/d/22245' },
+        ...cfg.customCodes.map((x) => ({ code: x.code, label: x.label, platform: 'custom', url: `/d/${x.code}` })),
+      ];
+      return sendJson(
+        res,
+        200,
+        {
+          primaryCode: cfg.primaryCode,
+          aftvCode: cfg.aftvCode,
+          apkUrl: cfg.apkUrl,
+          announcement: cfg.announcement,
+          latestVersion: cfg.latestVersion,
+          codes,
+        },
+        'public, max-age=15, s-maxage=15, stale-while-revalidate=120',
+      );
+    }
+
+    const codeLookupMatch = path.match(/^\/v1\/code\/(\d{3,8})$/);
+    if (codeLookupMatch && req.method === 'GET') {
+      const cfg = await loadConfig();
+      const hit = resolveShortCode(codeLookupMatch[1], cfg);
+      if (!hit) return sendJson(res, 404, { ok: false, error: 'কোডটি পাওয়া যায়নি' });
+      return sendJson(res, 200, { ok: true, ...hit });
+    }
+
+    // 2. WhoAmI (Instant Vercel Edge Header ISP & ASN detection + fast fallback)
     if (path === '/v1/whoami') {
       const forwarded = (req.headers['x-forwarded-for'] || '').split(',')[0].trim();
       const country = req.headers['x-vercel-ip-country'] || 'BD';
-      const city = req.headers['x-vercel-ip-city'] || '';
+      let city = '';
+      try {
+        city = decodeURIComponent(req.headers['x-vercel-ip-city'] || '');
+      } catch {}
       let asn = Number(req.headers['x-vercel-ip-as-number'] || 0);
-      let isp = 'Local Broadband ISP';
-      if (forwarded && forwarded !== '127.0.0.1') {
+      let isp = '';
+      try {
+        isp = decodeURIComponent(req.headers['x-vercel-ip-org'] || '').trim();
+      } catch {}
+
+      if ((!isp || !asn) && forwarded && forwarded !== '127.0.0.1') {
         try {
           const r = await fetch(`https://ipwho.is/${encodeURIComponent(forwarded)}`, {
-            signal: AbortSignal.timeout(3000),
+            signal: AbortSignal.timeout(1200),
           });
           if (r.ok) {
             const j = await r.json();
@@ -108,7 +247,7 @@ export default async function handler(req, res) {
           }
         } catch {}
       }
-      return sendJson(res, 200, { asn, isp, country, city });
+      return sendJson(res, 200, { asn, isp: isp || 'Local Broadband ISP', country, city }, 'private, max-age=300');
     }
 
     // 3. Directory Servers (Admin Default M3U + Admin Default FTP + Community Verified)
@@ -172,7 +311,7 @@ export default async function handler(req, res) {
         });
       }
 
-      return sendJson(res, 200, { servers, updatedAt: Date.now() }, 'public, max-age=60');
+      return sendJson(res, 200, { servers, updatedAt: Date.now() }, 'public, max-age=30, s-maxage=30, stale-while-revalidate=120');
     }
 
     if (path === '/v1/servers' && req.method === 'POST') {
@@ -281,7 +420,7 @@ export default async function handler(req, res) {
           backdrop: m.background,
           type: 'movie',
         }));
-        return sendJson(res, 200, { items }, 'public, max-age=3600');
+        return sendJson(res, 200, { items }, 'public, max-age=3600, s-maxage=3600');
       } catch {
         return sendJson(res, 200, { items: [] });
       }
@@ -297,7 +436,7 @@ export default async function handler(req, res) {
       const reviews = Array.isArray(r.data) ? r.data : [];
       const count = reviews.length;
       const average = count ? Number((reviews.reduce((a, x) => a + Number(x.rating || 5), 0) / count).toFixed(1)) : 0;
-      return sendJson(res, 200, { reviews, count, average }, 'public, max-age=60');
+      return sendJson(res, 200, { reviews, count, average }, 'public, max-age=30, s-maxage=30, stale-while-revalidate=120');
     }
 
     if (path === '/v1/reviews' && req.method === 'POST') {
@@ -331,14 +470,14 @@ export default async function handler(req, res) {
       return sendJson(res, 200, { ok: true });
     }
 
-    // 8. Stremio Online Addon Manifest & Empty/Ready Catalog
+    // 8. Stremio Online Addon Manifest & Ready Catalog
     if (path === '/stremio/manifest.json') {
       return sendJson(
         res,
         200,
         {
           id: 'com.zubrotv.bdix',
-          version: '1.0.0',
+          version: '1.0.2',
           name: 'জুব্রো টিভি · ZUBRO TV BDIX',
           description: 'বাংলাদেশের BDIX FTP ও Live TV সার্ভারের নতুন মুভি, সিরিজ ও চ্যানেল — ZUBRO TV।',
           logo: `${SITE_URL}/icon.svg`,
@@ -375,17 +514,44 @@ export default async function handler(req, res) {
       if (!tok) return sendJson(res, 401, { error: 'Unauthorized' });
 
       if (path === '/v1/admin/stats') {
-        const [st, pls, srvs] = await Promise.all([
+        const [st, pls, srvs, cfg] = await Promise.all([
           sbRpc('zubro_admin_stats', { p_token: tok }),
           sbRpc('zubro_admin_list_playlists', { p_token: tok }),
           sbRpc('zubro_admin_list_ftp_servers', { p_token: tok }),
+          loadConfig(),
         ]);
         if (!st.ok) return sendJson(res, 401, { error: 'Unauthorized' });
         return sendJson(res, 200, {
           ...(st.data || { days: [], reviews: [] }),
           playlists: Array.isArray(pls.data) ? pls.data : [],
           servers: Array.isArray(srvs.data) ? srvs.data : [],
+          config: cfg,
         });
+      }
+
+      if (path === '/v1/admin/config' && req.method === 'POST') {
+        const b = typeof req.body === 'object' ? req.body : JSON.parse(req.body || '{}');
+        const primaryCode = /^\d{3,8}$/.test(String(b.primaryCode || '').trim()) ? String(b.primaryCode).trim() : '77245';
+        const aftvCode = /^\d{4,8}$/.test(String(b.aftvCode || '').trim()) ? String(b.aftvCode).trim() : '';
+        const customCodes = Array.isArray(b.customCodes)
+          ? b.customCodes
+              .filter((c) => c && /^\d{3,8}$/.test(String(c.code || '')) && /^https?:\/\//i.test(String(c.url || '')))
+              .map((c) => ({ code: String(c.code).trim(), label: clean(c.label || 'Custom', 60), url: String(c.url).trim() }))
+          : [];
+        const encodedCodes = JSON.stringify({ primaryCode, aftvCode, customCodes });
+        const apkUrl = String(b.apkUrl || '').trim() || DEFAULT_APK_URL;
+        const announcement = clean(b.announcement || '', 240);
+        const latestVersion = clean(b.latestVersion || '1.0.2', 20);
+
+        const r = await sbRpc('zubro_admin_update_config', {
+          p_token: tok,
+          p_latest_version: latestVersion,
+          p_apk_download_url: apkUrl,
+          p_downloader_code: encodedCodes,
+          p_announcement: announcement,
+        });
+        if (!r.ok) return sendJson(res, 400, { error: 'Failed to update config' });
+        return sendJson(res, 200, { ok: true, config: await loadConfig() });
       }
 
       if (path === '/v1/admin/reviews' && req.method === 'GET') {

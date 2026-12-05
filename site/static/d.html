@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ZUBRO TV — TV শর্ট-কোড ডাউনলোডার</title>
+<meta name="description" content="Android TV, Mi Box, Google TV বা যেকোনো ব্রাউজারে শর্ট-কোড দিয়ে ১ ক্লিকে ZUBRO TV ডাউনলোড করুন।" />
+<meta name="theme-color" content="#06070b" />
+<link rel="icon" href="/icon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;700;800&family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@500;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root{--bg:#06070b;--card:#0e1118;--card2:#131824;--line:#ffffff14;--line2:#ffffff26;--green:#22c55e;--emerald:#10b981;--amber:#f59e0b;--muted:#a1a8b8;--dim:#687083}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;background:radial-gradient(800px 420px at 50% -80px,#16a34a2e,transparent 70%),var(--bg);color:#fff;font-family:'Hind Siliguri','Inter',system-ui,sans-serif;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:980px;width:100%;margin:0 auto;padding:22px}
+  nav{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:11px;font:800 24px/1 'Baloo Da 2',sans-serif}
+  .brand img{width:38px;height:38px}
+  .brand small{display:block;font:800 10px/1 Inter;letter-spacing:.32em;color:var(--amber);margin-top:3px}
+  .back{padding:9px 16px;border-radius:12px;border:1px solid var(--line2);background:#ffffff08;font-weight:600;font-size:14.5px;transition:.2s}
+  .back:hover,.back:focus-visible{border-color:var(--green);background:#22c55e1a;outline:none}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:28px;align-items:start}
+  .panel{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:26px;padding:28px;box-shadow:0 24px 60px -24px #000}
+  .badge{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:99px;background:#22c55e1a;border:1px solid #22c55e44;color:#86efac;font-size:13.5px;font-weight:600}
+  h1{font:800 clamp(26px,3.6vw,36px)/1.2 'Baloo Da 2',sans-serif;margin-top:12px}
+  .sub{color:var(--muted);margin-top:6px;font-size:15.5px}
+
+  .screen{margin-top:20px;padding:16px 18px;border-radius:18px;background:#05070b;border:2px solid var(--line2);display:flex;align-items:center;justify-content:space-between;gap:12px;transition:border-color .2s}
+  .screen:focus-within{border-color:var(--green);box-shadow:0 0 0 4px #22c55e22}
+  .code-in{width:100%;background:none;border:0;outline:none;color:#4ade80;font:800 36px/1 'Inter',monospace;letter-spacing:.18em}
+  .code-in::placeholder{color:#ffffff24;letter-spacing:.12em}
+  .clear-btn{background:#ffffff12;border:1px solid var(--line2);color:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;font:600 14px Inter}
+  .clear-btn:hover,.clear-btn:focus-visible{border-color:var(--green);outline:none}
+
+  .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+  .pad button{height:58px;border-radius:15px;border:1px solid var(--line2);background:#ffffff09;color:#fff;font:800 22px 'Inter',sans-serif;cursor:pointer;transition:transform .12s,background .15s,border-color .15s}
+  .pad button:hover,.pad button:focus-visible{background:#22c55e24;border-color:var(--green);transform:translateY(-2px);outline:none}
+  .pad button:active{transform:scale(.96)}
+  .pad button.go{grid-column:span 2;background:linear-gradient(135deg,#22c55e,#15803d);color:#04150a;font:800 18px 'Hind Siliguri',Inter;border-color:#22c55e}
+  .pad button.go:hover,.pad button.go:focus-visible{box-shadow:0 12px 30px -8px #22c55eaa}
+
+  .msg{min-height:24px;margin-top:12px;font-size:15px;font-weight:600;color:#fca5a5}
+  .msg.ok{color:#86efac}
+
+  .clist{display:grid;gap:10px;margin-top:18px}
+  .citem{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-radius:16px;background:#ffffff06;border:1px solid var(--line);transition:.2s}
+  .citem:hover,.citem:focus-within{border-color:#22c55e66;background:#22c55e0d}
+  .citem b{font:800 20px/1 'Inter',monospace;color:#4ade80;letter-spacing:.08em;background:#22c55e18;padding:6px 11px;border-radius:10px;border:1px solid #22c55e40}
+  .citem span{display:block;font-weight:600;font-size:15.5px}
+  .citem small{color:var(--dim);font-size:12.5px;font-family:Inter,monospace}
+  .citem a{padding:9px 15px;border-radius:11px;background:#22c55e;color:#04150a;font-weight:800;font-size:14px;white-space:nowrap}
+  .citem a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+
+  .guide{margin-top:18px;padding:16px 18px;border-radius:16px;background:#f59e0b12;border:1px solid #f59e0b38;color:#fde68a;font-size:14.5px;line-height:1.65}
+  .guide code{background:#00000066;padding:2px 7px;border-radius:6px;color:#4ade80;font-family:Inter,monospace;font-weight:700}
+
+  @media(max-width:780px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="brand" href="/"><img src="/icon.svg" alt="ZUBRO TV" /><div>জুব্রো টিভি<small>TV SHORT-CODE</small></div></a>
+    <a class="back" href="/">← মূল ওয়েবসাইট</a>
+  </nav>
+
+  <div class="grid">
+    <div class="panel">
+      <span class="badge">📺 রিমোট ও ব্রাউজার ফ্রেন্ডলি</span>
+      <h1>শর্ট-কোড দিয়ে নামান</h1>
+      <p class="sub">৫ সংখ্যার শর্ট-কোড টাইপ করুন অথবা নিচের বাটন চাপুন — সাথে সাথে ডাউনলোড শুরু হবে।</p>
+
+      <form id="cform" autocomplete="off">
+        <div class="screen">
+          <input id="codeIn" class="code-in" inputmode="numeric" maxlength="8" placeholder="77245" autofocus />
+          <button type="button" class="clear-btn" id="clrBtn">মুছুন</button>
+        </div>
+        <div class="pad" id="numpad">
+          <button type="button" data-k="1">1</button>
+          <button type="button" data-k="2">2</button>
+          <button type="button" data-k="3">3</button>
+          <button type="button" data-k="4">4</button>
+          <button type="button" data-k="5">5</button>
+          <button type="button" data-k="6">6</button>
+          <button type="button" data-k="7">7</button>
+          <button type="button" data-k="8">8</button>
+          <button type="button" data-k="9">9</button>
+          <button type="button" data-k="0">0</button>
+          <button type="submit" class="go">⬇ ডাউনলোড শুরু করুন</button>
+        </div>
+      </form>
+      <div class="msg" id="msg"></div>
+    </div>
+
+    <div class="panel">
+      <span class="badge">⚡ সব অফিসিয়াল শর্ট-কোড</span>
+      <h1 style="font-size:26px">ডিভাইস অনুযায়ী কোড তালিকা</h1>
+      <p class="sub">Android TV-র <b>Downloader by AFTVnews</b> অ্যাপে নিচের লিংক বা কোড ব্যবহার করুন:</p>
+
+      <div class="guide" id="dlGuide">
+        <b>Android TV / Mi Box-এ দ্রুত ইনস্টল:</b><br />
+        ১. Play Store থেকে <b>Downloader</b> অ্যাপ খুলুন<br />
+        ২. বক্সে লিখুন: <code id="shortUrlTxt">zubrotv.vercel.app/77245</code> অথবা <code>zubrotv.vercel.app/apk</code><br />
+        ৩. <b>Go</b> চাপুন → অটোমেটিক APK ডাউনলোড ও Install হবে!
+      </div>
+
+      <div class="clist" id="codeList">
+        <div class="citem"><div><span>Android TV / ফোন APK</span><small>zubrotv.vercel.app/77245</small></div><div style="display:flex;align-items:center;gap:10px"><b>77245</b><a href="/d/77245">নামান</a></div></div>
+        <div class="citem"><div><span>Samsung Smart TV (.wgt)</span><small>zubrotv.vercel.app/88245</small></div><div style="display:flex;align-items:center;gap:10px"><b>88245</b><a href="/d/88245">নামান</a></div></div>
+        <div class="citem"><div><span>LG Smart TV (.ipk)</span><small>zubrotv.vercel.app/99245</small></div><div style="display:flex;align-items:center;gap:10px"><b>99245</b><a href="/d/99245">নামান</a></div></div>
+        <div class="citem"><div><span>Windows PC Hub (.zip)</span><small>zubrotv.vercel.app/11245</small></div><div style="display:flex;align-items:center;gap:10px"><b>11245</b><a href="/d/11245">নামান</a></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var inp=document.getElementById('codeIn'), msg=document.getElementById('msg'), host=location.host||'zubrotv.vercel.app';
+  var q=new URLSearchParams(location.search);
+  if(q.get('err')){
+    msg.className='msg';
+    msg.textContent='“'+(q.get('c')||'')+'” কোডটি পাওয়া যায়নি — পাশের তালিকা থেকে সঠিক কোড দিন।';
+  }
+  if(q.get('code')) inp.value=q.get('code').replace(/\D/g,'').slice(0,8);
+
+  document.getElementById('numpad').addEventListener('click',function(e){
+    var b=e.target.closest('button[data-k]');
+    if(!b)return;
+    if(inp.value.length<8) inp.value+=b.dataset.k;
+    msg.textContent='';
+  });
+  document.getElementById('clrBtn').addEventListener('click',function(){
+    inp.value=inp.value.slice(0,-1);
+    msg.textContent='';
+    inp.focus();
+  });
+
+  document.getElementById('cform').addEventListener('submit',function(e){
+    e.preventDefault();
+    var c=(inp.value||'').replace(/\D/g,'');
+    if(c.length<3){msg.className='msg';msg.textContent='কমপক্ষে ৩ সংখ্যার শর্ট-কোড লিখুন (যেমন: 77245)';return;}
+    msg.className='msg ok';
+    msg.textContent='কোড যাচাই হচ্ছে…';
+    fetch('/v1/code/'+encodeURIComponent(c)).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j};});}).then(function(x){
+      if(!x.ok||!x.j.ok){msg.className='msg';msg.textContent='এই কোডটি পাওয়া যায়নি। Android TV-র জন্য 77245 দিন।';return;}
+      msg.className='msg ok';
+      msg.textContent='✓ '+x.j.label+' ডাউনলোড শুরু হচ্ছে…';
+      location.href='/d/'+encodeURIComponent(c);
+    }).catch(function(){location.href='/d/'+encodeURIComponent(c);});
+  });
+
+  var esc=function(s){return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
+  fetch('/v1/config').then(function(r){return r.json();}).then(function(cfg){
+    if(!cfg||!cfg.codes)return;
+    document.getElementById('shortUrlTxt').textContent=host+'/'+cfg.primaryCode;
+    inp.placeholder=cfg.primaryCode;
+    if(cfg.aftvCode){
+      var g=document.getElementById('dlGuide');
+      g.innerHTML='<b>Android TV / Mi Box-এ দ্রুত ইনস্টল:</b><br />১. Play Store থেকে <b>Downloader</b> অ্যাপ খুলুন<br />২. সরাসরি কোড দিন: <code>'+esc(cfg.aftvCode)+'</code> অথবা লিখুন <code>'+esc(host+'/'+cfg.primaryCode)+'</code><br />৩. <b>Go</b> চাপলেই সাথে সাথে ডাউনলোড শুরু হবে!';
+    }
+    document.getElementById('codeList').innerHTML=cfg.codes.map(function(x){
+      return '<div class="citem"><div><span>'+esc(x.label)+'</span><small>'+esc(host+'/'+x.code)+'</small></div><div style="display:flex;align-items:center;gap:10px"><b>'+esc(x.code)+'</b><a href="/d/'+encodeURIComponent(x.code)+'">নামান</a></div></div>';
+    }).join('');
+  }).catch(function(){});
+})();
+</script>
+</body>
+</html>
