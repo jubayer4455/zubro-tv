@@ -47,8 +47,8 @@ jobs:
         env:
           ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
           RAW_KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_VERSION_CODE: ${{ 10 + github.run_number }}
         run: |
+          export ANDROID_VERSION_CODE=$((10 + ${GITHUB_RUN_NUMBER:-1}))
           export ANDROID_KEYSTORE_PASSWORD="${RAW_KS_PASS:-zubrotv123}"
           if [ -n "$ANDROID_KEYSTORE_B64" ]; then
             echo "$ANDROID_KEYSTORE_B64" | tr -d ' \r\n' | base64 -d > app/janala.jks
