@@ -1,12 +1,11 @@
 ---
-name: Add / fix a server
-about: A BDIX server that doesn't show up or doesn't play
-title: "[server] "
-labels: server
+name: Server Report
+about: Suggest a new BDIX / Live TV server or report a broken one
+title: "[Server] "
 ---
 
-**Server address:** (e.g. http://172.16.50.4/ — please REMOVE any `session=` or password)
+**Server URL:**
+`http://...`
 
-**Your ISP:**
-
-**What happens?** (not detected / no movies / video doesn't play / ...)
+**Your ISP Name:**
+(e.g. Dot Internet, Amber IT, Link3, ICC, SamOnline)

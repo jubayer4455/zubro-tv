@@ -27,6 +27,6 @@ A Netflix-style home for every BDIX FTP & Live TV server in Bangladesh — Andro
 | **Samsung Smart TV (2018+, Tizen 4+)** | [`ZubroTV-Samsung.wgt`](https://zubro-tv.vercel.app/download/ZubroTV-Samsung.wgt) ([বাংলা গাইড](https://zubro-tv.vercel.app/tv)) |
 | **LG Smart TV (webOS)** | [`ZubroTV-LG.ipk`](https://zubro-tv.vercel.app/download/ZubroTV-LG.ipk) |
 
-## 📜 License & Credits
+## 📜 License
 
-Licensed under [GNU AGPL-3.0](LICENSE). Based on the open-source [Janala](https://github.com/shamim0183/janala) project, rebranded as **ZUBRO TV** with custom artwork, Supabase directory & admin control panel, and Vercel cloud backend in accordance with upstream licensing terms.
+Free and open-source software licensed under [GNU AGPL-3.0](LICENSE).

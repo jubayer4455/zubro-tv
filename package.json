@@ -6,8 +6,7 @@
   "workspaces": [
     "packages/core",
     "apps/web",
-    "apps/hub",
-    "directory"
+    "apps/hub"
   ],
   "scripts": {
     "dev": "npm run dev -w apps/web",

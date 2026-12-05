@@ -365,7 +365,7 @@ function openBrowser(url: string) {
   // fall back to the plain default-browser open (no audio-track switching there)
   const browser = process.env.JANALA_DEFAULT_BROWSER ? null : process.platform === 'win32' ? defaultBrowserExe() : findChromium();
   if (browser) {
-    const profile = join(process.env.LOCALAPPDATA ?? join(homedir(), '.janala'), process.env.LOCALAPPDATA ? 'Janala/browser' : 'browser');
+    const profile = join(process.env.LOCALAPPDATA ?? join(homedir(), '.zubrotv'), process.env.LOCALAPPDATA ? 'ZubroTV/browser' : 'browser');
     const child = spawn(
       browser,
       [`--app=${url}`, `--user-data-dir=${profile}`, '--enable-blink-features=AudioVideoTracks', '--test-type', '--disable-features=Translate,TranslateUI', '--disable-translate', '--autoplay-policy=no-user-gesture-required', '--no-first-run', '--no-default-browser-check', '--start-maximized'],
@@ -409,7 +409,7 @@ server.on('error', async (e: NodeJS.ErrnoException) => {
           return;
         }
         if ((info.level ?? 1) < HUB_LEVEL) {
-          return fatal('An older Janala is still running. Close its black window (or end "Janala" in Task Manager) and start Janala again.');
+          return fatal('An older ZUBRO TV is still running. Close its window in Task Manager and start ZUBRO TV again.');
         }
         console.log(`\n  ZUBRO TV is already running → opening http://localhost:${PORT}\n`);
         openBrowser(`http://localhost:${PORT}`);
@@ -419,7 +419,7 @@ server.on('error', async (e: NodeJS.ErrnoException) => {
     } catch {
       /* another program uses the port */
     }
-    return fatal(`Port ${PORT} is used by another program. Close it, or start Janala with a different port (set PORT=7788).`);
+    return fatal(`Port ${PORT} is used by another program. Close it, or start ZUBRO TV with a different port (set PORT=7788).`);
   }
   fatal(e.message);
 });

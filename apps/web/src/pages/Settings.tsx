@@ -215,7 +215,7 @@ export function SettingsPage() {
         <h3 className="text-sm font-semibold uppercase tracking-widest text-white/50">{t('about')}</h3>
         <div className="rounded-2xl bg-white/5 p-5 text-sm leading-relaxed text-white/70">
           <p>
-            <b className="text-white">ZUBRO TV</b> · free &amp; open source (AGPL-3.0, based on Janala).
+            <b className="text-white">ZUBRO TV</b> · free &amp; open source (AGPL-3.0).
           </p>
           <p className="mt-2">{t('disclaimer')}</p>
           <a href="https://github.com/jubayer4455/zubro-tv" target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 font-semibold text-black">

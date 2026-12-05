@@ -1,5 +1,5 @@
 /**
- * Feeds the nationwide Janala Stremio addon. For every server in this PC's library, the newest
+ * Feeds the nationwide ZUBRO TV Stremio addon. For every server in this PC's library, the newest
  * titles are resolved to playable links and sent to the directory — per server, so anyone in
  * Bangladesh who can reach that server gets them in Stremio, whatever their ISP.
  * Only public addresses/links are sent (never sessions or passwords). Runs a few minutes after
@@ -146,8 +146,8 @@ export async function shareShelf(libDir: string, http: HttpClient, log: (s: stri
       }).catch(() => null);
       if (r?.ok) chTotal += list.length;
     }
-    if (chTotal) log(`Shared ${chTotal} live TV channels with Janala Stremio users`);
-    if (total) log(`Shared ${total} titles with Janala Stremio users across Bangladesh`);
+    if (chTotal) log(`Shared ${chTotal} live TV channels with ZUBRO TV Stremio users`);
+    if (total) log(`Shared ${total} titles with ZUBRO TV Stremio users across Bangladesh`);
   } catch {
     /* offline — next time */
   } finally {

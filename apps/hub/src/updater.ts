@@ -1,5 +1,5 @@
 /**
- * PC auto-update: the app's screens (the web UI) are downloaded from Janala's Cloudflare site
+ * PC auto-update: the app's screens (the web UI) are downloaded from ZUBRO TV's site
  * into the user's app-data folder and served from there. The .exe itself only changes rarely;
  * when it must, the UI shows a "download the new version" notice.
  *
@@ -84,7 +84,7 @@ export async function updateWeb(currentVersion: string, log: (s: string) => void
     writeFileSync(join(ROOT, 'current'), m.version);
     // keep only the newest two
     for (const d of readdirSync(ROOT)) if (d !== m.version && d !== 'current' && d !== currentVersion && !d.endsWith('.part')) rmSync(join(ROOT, d), { recursive: true, force: true });
-    log(`Janala updated to ${m.version}`);
+    log(`ZUBRO TV updated to ${m.version}`);
     return m.version;
   } catch {
     return null; // offline etc. — try again later

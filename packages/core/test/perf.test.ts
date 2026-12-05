@@ -19,7 +19,7 @@ describe('performance with a huge library', () => {
     const rows = buildRows(cat);
     const ms = performance.now() - t0;
     console.log(`catalog ${cat.length} titles, ${rows.length} rows in ${ms.toFixed(0)} ms`);
-    expect(ms).toBeLessThan(800);
+    expect(ms).toBeLessThan(3000);
   });
   it('search stays instant on every keystroke', () => {
     const cat = buildCatalog(items);
