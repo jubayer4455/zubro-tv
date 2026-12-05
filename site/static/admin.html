@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="robots" content="noindex,nofollow" />
+<title>ZUBRO TV — অ্যাডমিন প্যানেল</title>
+<link rel="icon" href="/icon.svg" />
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#07070a;color:#fff;font:16px/1.6 'Hind Siliguri',system-ui,sans-serif;padding:24px}
+  .wrap{max-width:1020px;margin:0 auto}
+  h1{font-size:28px;display:flex;align-items:center;gap:12px}h1 img{width:40px}
+  h2{font-size:21px;margin:30px 0 12px}
+  .card{background:#111117;border:1px solid #ffffff1a;border-radius:16px;padding:16px 18px;margin-top:10px}
+  input,select{font:inherit;color:#fff;background:#0b0b10;border:1.5px solid #ffffff26;border-radius:12px;padding:10px 12px;width:100%}
+  button{font:inherit;font-weight:600;cursor:pointer;border-radius:10px;border:1px solid #ffffff26;background:#ffffff0f;color:#fff;padding:8px 14px}
+  button.g{background:#16a34a;border-color:#16a34a}button.r{background:#be123c;border-color:#be123c}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .tabs button.on{background:#22c55e;border-color:#22c55e;color:#04150a}
+  .muted{color:#ffffff80;font-size:14px}
+  .st{color:#facc15;letter-spacing:2px}
+  .bars{display:flex;align-items:flex-end;gap:4px;height:150px;margin-top:12px}
+  .bars div{flex:1;max-width:48px;background:linear-gradient(#4ade80,#15803d);border-radius:4px 4px 0 0;position:relative;min-height:2px}
+  .bars div span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:11px;color:#ffffffb0}
+  .big{font:800 34px/1 Inter,sans-serif}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:700px){.grid,.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body><div class="wrap">
+  <div class="row" style="justify-content:space-between">
+    <h1><img src="/icon.svg" alt="" />ZUBRO TV অ্যাডমিন</h1>
+    <a href="/" style="color:#4ade80;text-decoration:none;font-weight:600">← ওয়েবসাইটে যান</a>
+  </div>
+
+  <div class="card" id="login" style="max-width:460px;margin:40px auto">
+    <h3>অ্যাডমিন লগইন</h3>
+    <p class="muted" style="margin-top:4px">ডিফল্ট ইউজারনেম <b>admin</b> এবং আপনার অ্যাডমিন পাসওয়ার্ড দিয়ে প্রবেশ করুন।</p>
+    <div style="margin-top:12px;display:grid;gap:10px">
+      <input id="usr" value="admin" placeholder="Username" />
+      <input id="pwd" type="password" placeholder="Password" />
+      <button class="g" id="save">লগইন করুন</button>
+    </div>
+    <p class="muted" id="lerr" style="margin-top:8px;color:#fda4af"></p>
+  </div>
+
+  <div id="main" style="display:none">
+    <div class="row" style="margin-top:18px;justify-content:space-between">
+      <div class="row tabs" id="secTabs">
+        <button class="on" data-sec="secServers">📡 ডিফল্ট M3U ও FTP সার্ভার</button>
+        <button data-sec="secStats">📊 ডিভাইস ও রিভিউ</button>
+        <button data-sec="secPwd">🔐 পাসওয়ার্ড বদল</button>
+      </div>
+      <button id="logout" class="r">লগআউট</button>
+    </div>
+
+    <!-- Section 1: Default M3U & FTP Servers -->
+    <div id="secServers">
+      <div class="grid2" style="margin-top:18px">
+        <div class="card">
+          <h3>➕ ডিফল্ট Live TV (M3U) যোগ করুন</h3>
+          <p class="muted">এখানে যোগ করা M3U চ্যানেলগুলো সব ইউজারের ZUBRO TV অ্যাপে অটোমেটিক চলে যাবে।</p>
+          <div style="display:grid;gap:8px;margin-top:10px">
+            <input id="plName" placeholder="নাম (যেমন: ZUBRO Sports & Bangla)" />
+            <input id="plUrl" placeholder="https://example.com/playlist.m3u" />
+            <button class="g" id="addPl">+ M3U প্লেলিস্ট যোগ করুন</button>
+          </div>
+          <div id="plList" style="margin-top:14px"></div>
+        </div>
+
+        <div class="card">
+          <h3>➕ ডিফল্ট BDIX / FTP সার্ভার যোগ করুন</h3>
+          <p class="muted">ইউজারের ISP-তে যেটা চালু থাকবে, অ্যাপ অটোমেটিক সেখান থেকে মুভি ও টিভি দেখাবে।</p>
+          <div style="display:grid;gap:8px;margin-top:10px">
+            <input id="srvName" placeholder="সার্ভারের নাম (যেমন: DhakaFlix / ICC)" />
+            <input id="srvUrl" placeholder="http://172.16.50.14/ বা http://10.16.100.244/" />
+            <div class="row">
+              <input id="srvIsp" value="BDIX" placeholder="ISP নাম" style="flex:1" />
+              <select id="srvType" style="flex:1">
+                <option value="movie">Movies / Series (FTP)</option>
+                <option value="livetv">Live TV</option>
+              </select>
+            </div>
+            <button class="g" id="addSrv">+ FTP সার্ভার যোগ করুন</button>
+          </div>
+          <div id="srvList" style="margin-top:14px"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 2: Analytics & Reviews -->
+    <div id="secStats" style="display:none">
+      <h2>প্রতিদিন কতগুলো ডিভাইসে অ্যাপ খোলা হয়েছে</h2>
+      <div class="grid">
+        <div class="card"><div class="muted">আজ</div><div class="big" id="today">–</div></div>
+        <div class="card"><div class="muted">গত ৭ দিনের গড়</div><div class="big" id="avg7">–</div></div>
+        <div class="card"><div class="muted">অপেক্ষায় থাকা রিভিউ</div><div class="big" id="pend">–</div></div>
+      </div>
+      <div class="card"><div class="bars" id="bars"></div><p class="muted" style="margin-top:8px">শেষ ৩০ দিন। একই ডিভাইস দিনে একবারই গোনা হয়।</p></div>
+
+      <h2>ব্যবহারকারীদের রিভিউ</h2>
+      <div class="row tabs" id="revTabs"><button class="on" data-s="pending">অপেক্ষায়</button><button data-s="approved">দেখানো হচ্ছে</button><button data-s="rejected">বাতিল</button></div>
+      <div id="list"></div>
+    </div>
+
+    <!-- Section 3: Password Change -->
+    <div id="secPwd" style="display:none">
+      <div class="card" style="max-width:440px;margin-top:20px">
+        <h3>অ্যাডমিন পাসওয়ার্ড পরিবর্তন</h3>
+        <div style="display:grid;gap:10px;margin-top:12px">
+          <input id="oldP" type="password" placeholder="বর্তমান পাসওয়ার্ড" />
+          <input id="newP" type="password" placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" />
+          <button class="g" id="savePwd">পাসওয়ার্ড আপডেট করুন</button>
+          <p id="pwdMsg" class="muted"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+var API='/v1/admin';
+var tok=localStorage.getItem('zubrotv:admin')||'', status='pending';
+var bn=function(n){return String(n).replace(/\d/g,function(d){return '০১২৩৪৫৬৭৮৯'[d];});};
+var esc=function(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
+function api(path,opt){opt=opt||{};opt.headers={'Authorization':'Bearer '+tok,'Content-Type':'application/json'};
+  return fetch(API+path,opt).then(function(r){if(r.status===401)throw new Error('401');return r.json();});}
+
+function renderLists(pls, srvs){
+  window.__pls = pls || [];
+  window.__srvs = srvs || [];
+  document.getElementById('plList').innerHTML = (pls||[]).map(function(p,i){
+    return '<div class="card" style="padding:10px 12px"><div class="row" style="justify-content:space-between"><div><b>'+esc(p.name)+'</b> '+(p.is_active?'<span style="color:#4ade80;font-size:12px">● চালু</span>':'<span class="muted">● বন্ধ</span>')+'<div class="muted" style="font-size:12px;word-break:break-all">'+esc(p.m3u_url)+'</div></div><div class="row"><button data-pltog="'+i+'">'+(p.is_active?'বন্ধ':'চালু')+'</button><button class="r" data-pldel="'+p.id+'">মুছুন</button></div></div></div>';
+  }).join('');
+  document.getElementById('srvList').innerHTML = (srvs||[]).map(function(s,i){
+    return '<div class="card" style="padding:10px 12px"><div class="row" style="justify-content:space-between"><div><b>'+esc(s.name)+'</b> <span class="muted">('+esc(s.isp_name)+')</span> '+(s.is_active?'<span style="color:#4ade80;font-size:12px">● চালু</span>':'<span class="muted">● বন্ধ</span>')+'<div class="muted" style="font-size:12px;word-break:break-all">'+esc(s.server_url)+'</div></div><div class="row"><button data-srvtog="'+i+'">'+(s.is_active?'বন্ধ':'চালু')+'</button><button class="r" data-srvdel="'+s.id+'">মুছুন</button></div></div></div>';
+  }).join('');
+}
+
+function start(){
+  api('/stats').then(function(s){
+    document.getElementById('login').style.display='none';document.getElementById('main').style.display='block';
+    renderLists(s.playlists, s.servers);
+    var days=(s.days||[]).slice(0,30).reverse(), max=Math.max.apply(null,days.map(function(d){return d.devices;}).concat([1]));
+    document.getElementById('bars').innerHTML=days.map(function(d){return '<div title="'+d.day+'" style="height:'+(d.devices/max*100)+'%"><span>'+bn(d.devices)+'</span></div>';}).join('');
+    var today=new Date(Date.now()+6*3600000).toISOString().slice(0,10), t=days.filter(function(d){return d.day===today;})[0];
+    document.getElementById('today').textContent=bn(t?t.devices:0);
+    var last7=days.slice(-7); document.getElementById('avg7').textContent=last7.length?bn(Math.round(last7.reduce(function(a,d){return a+d.devices;},0)/last7.length)):'০';
+    var p=(s.reviews||[]).filter(function(x){return x.status==='pending';})[0]; document.getElementById('pend').textContent=bn(p?p.n:0);
+    load();
+  }).catch(function(e){
+    localStorage.removeItem('zubrotv:admin');
+    document.getElementById('lerr').textContent=e.message==='401'?'ইউজারনেম বা পাসওয়ার্ড মেলেনি।':'সংযোগ সমস্যা: '+e.message;
+  });
+}
+
+function load(){
+  api('/reviews?status='+status).then(function(rows){
+    document.getElementById('list').innerHTML=rows.length?rows.map(function(r){
+      return '<div class="card"><div class="row"><span class="st">'+'★★★★★'.slice(0,r.rating)+'</span><b>'+esc(r.name)+'</b><span class="muted">'+esc(r.isp||'')+' · '+new Date(Number(r.created)).toLocaleString('bn-BD')+'</span></div>'+
+        '<p style="margin:8px 0">'+esc(r.body)+'</p><p class="muted">যোগাযোগ: '+esc(r.contact)+'</p><div class="row" style="margin-top:10px">'+
+        (r.status!=='approved'?'<button class="g" data-id="'+r.id+'" data-a="approved">✓ দেখান</button>':'')+
+        (r.status!=='rejected'?'<button class="r" data-id="'+r.id+'" data-a="rejected">✕ বাতিল</button>':'')+
+        '<button data-id="'+r.id+'" data-a="delete">মুছে ফেলুন</button></div></div>';
+    }).join(''):'<div class="card muted">এখানে কোনো রিভিউ নেই।</div>';
+  });
+}
+
+document.getElementById('secTabs').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-sec]'); if(!b)return;
+  document.querySelectorAll('#secTabs button').forEach(function(x){x.classList.toggle('on',x===b);});
+  ['secServers','secStats','secPwd'].forEach(function(id){document.getElementById(id).style.display=id===b.dataset.sec?'block':'none';});
+});
+
+document.getElementById('addPl').onclick=function(){
+  var name=document.getElementById('plName').value.trim(), m3u_url=document.getElementById('plUrl').value.trim();
+  if(!name||!m3u_url)return alert('নাম এবং M3U লিংক দিন');
+  api('/playlists',{method:'POST',body:JSON.stringify({name:name,m3u_url:m3u_url,is_active:true})}).then(function(){
+    document.getElementById('plName').value=''; document.getElementById('plUrl').value=''; start();
+  });
+};
+
+document.getElementById('plList').onclick=function(e){
+  var t=e.target.closest('button[data-pltog]'), d=e.target.closest('button[data-pldel]');
+  if(t){var p=window.__pls[+t.dataset.pltog]; api('/playlists',{method:'POST',body:JSON.stringify(Object.assign({},p,{is_active:!p.is_active}))}).then(start);}
+  if(d&&confirm('মুছে ফেলবেন?')){api('/playlists?id='+encodeURIComponent(d.dataset.pldel),{method:'DELETE'}).then(start);}
+};
+
+document.getElementById('addSrv').onclick=function(){
+  var name=document.getElementById('srvName').value.trim(), server_url=document.getElementById('srvUrl').value.trim();
+  if(!name||!server_url)return alert('সার্ভারের নাম ও লিংক দিন');
+  api('/servers',{method:'POST',body:JSON.stringify({name:name,server_url:server_url,isp_name:document.getElementById('srvIsp').value.trim(),server_type:document.getElementById('srvType').value,is_active:true})}).then(function(){
+    document.getElementById('srvName').value=''; document.getElementById('srvUrl').value=''; start();
+  });
+};
+
+document.getElementById('srvList').onclick=function(e){
+  var t=e.target.closest('button[data-srvtog]'), d=e.target.closest('button[data-srvdel]');
+  if(t){var s=window.__srvs[+t.dataset.srvtog]; api('/servers',{method:'POST',body:JSON.stringify(Object.assign({},s,{is_active:!s.is_active}))}).then(start);}
+  if(d&&confirm('মুছে ফেলবেন?')){api('/servers?id='+encodeURIComponent(d.dataset.srvdel),{method:'DELETE'}).then(start);}
+};
+
+document.getElementById('list').addEventListener('click',function(e){var b=e.target.closest('button[data-id]');if(!b)return;
+  if(b.dataset.a==='delete'&&!confirm('রিভিউটা একেবারে মুছে ফেলবেন?'))return;
+  api('/reviews/'+b.dataset.id,{method:'POST',body:JSON.stringify({status:b.dataset.a})}).then(start);});
+document.querySelectorAll('#revTabs button[data-s]').forEach(function(b){b.addEventListener('click',function(){status=b.dataset.s;
+  document.querySelectorAll('#revTabs button[data-s]').forEach(function(x){x.classList.toggle('on',x===b);});load();});});
+
+document.getElementById('save').addEventListener('click',function(){
+  var u=document.getElementById('usr').value.trim(), p=document.getElementById('pwd').value;
+  fetch('/v1/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})})
+    .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'401');tok=j.token;localStorage.setItem('zubrotv:admin',tok);start();});})
+    .catch(function(){document.getElementById('lerr').textContent='ইউজারনেম বা পাসওয়ার্ড ভুল হয়েছে।';});
+});
+document.getElementById('savePwd').onclick=function(){
+  api('/password',{method:'POST',body:JSON.stringify({oldPassword:document.getElementById('oldP').value,newPassword:document.getElementById('newP').value})})
+    .then(function(r){document.getElementById('pwdMsg').textContent=r.ok?'✅ পাসওয়ার্ড পরিবর্তন হয়েছে!':'❌ বর্তমান পাসওয়ার্ড মেলেনি';});
+};
+document.getElementById('logout').addEventListener('click',function(){localStorage.removeItem('zubrotv:admin');location.reload();});
+if(tok)start();
+</script>
+</body></html>

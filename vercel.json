@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "framework": null,
+  "installCommand": "npm ci",
+  "buildCommand": "APP_VERSION=1.0.0 npm run build -w apps/web && APP_VERSION=1.0.0 node scripts/make-site.mjs",
+  "outputDirectory": "site/public",
+  "rewrites": [
+    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/tv", "destination": "/tv.html" },
+    { "source": "/apk", "destination": "/api/router?__path=/download/ZubroTV-Android.apk" },
+    { "source": "/download/:file*", "destination": "/api/router?__path=/download/:file*" },
+    { "source": "/v1/:rest*", "destination": "/api/router?__path=/v1/:rest*" },
+    { "source": "/pair/:code*", "destination": "/api/router?__path=/pair/:code*" },
+    { "source": "/stremio/:rest*", "destination": "/api/router?__path=/stremio/:rest*" }
+  ],
+  "headers": [
+    {
+      "source": "/app/version.json",
+      "headers": [{ "key": "Cache-Control", "value": "no-store, max-age=0" }]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+/app/*
+  Access-Control-Allow-Origin: *
+/app/version.json
+  Cache-Control: no-cache
+/app/index.html
+  Cache-Control: no-cache
+/download/*
+  Cache-Control: no-cache

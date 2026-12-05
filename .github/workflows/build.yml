@@ -1,0 +1,116 @@
+name: Build & Release ZUBRO TV
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  APP_VERSION: 1.0.${{ github.run_number }}
+  VITE_APP_VERSION: 1.0.${{ github.run_number }}
+  VITE_DIRECTORY_URL: https://zubro-tv.vercel.app
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run build -w apps/web
+      - uses: actions/upload-artifact@v4
+        with: { name: web, path: apps/web/dist }
+
+  android:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm ci
+      - run: npm run build -w apps/web
+      - run: node scripts/android-setup.mjs
+      - run: npx --yes @capacitor/assets@3 generate --android --iconBackgroundColor '#07070a' --splashBackgroundColor '#07070a'
+        working-directory: apps/web
+      - name: Build Signed Release APK (Phone + Android TV)
+        working-directory: apps/web/android
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          RAW_KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          export ANDROID_KEYSTORE_PASSWORD="${RAW_KS_PASS:-zubrotv123}"
+          if [ -n "$ANDROID_KEYSTORE_B64" ]; then
+            echo "$ANDROID_KEYSTORE_B64" | base64 -d > app/janala.jks
+          else
+            keytool -genkeypair -v \
+              -keystore app/janala.jks \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -alias janala \
+              -storepass "$ANDROID_KEYSTORE_PASSWORD" \
+              -keypass "$ANDROID_KEYSTORE_PASSWORD" \
+              -dname "CN=ZUBRO TV, OU=TV, O=ZUBRO, L=Dhaka, ST=Dhaka, C=BD"
+          fi
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk $GITHUB_WORKSPACE/ZubroTV-Android.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: ZubroTV-Android.apk }
+
+  hub:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - run: npm run build -w apps/web
+      - run: npm run exe -w apps/hub
+      - run: |
+          mkdir out
+          ls apps/hub/release
+          cp apps/hub/release/*win*.exe out/ZubroTV-Windows.exe
+          cp apps/hub/release/*linux* out/ZubroTV-Linux
+          cp apps/hub/release/*macos* out/ZubroTV-Mac
+          chmod +x out/ZubroTV-Mac
+          (cd out && zip -9 -q ZubroTV-Windows.zip ZubroTV-Windows.exe && zip -9 -q ZubroTV-Mac.zip ZubroTV-Mac)
+      - run: node scripts/package-tv.mjs && cp build/ZubroTV-Samsung.wgt out/ && (cp build/ZubroTV-LG.ipk out/ || echo '::warning::no LG ipk')
+      - uses: actions/upload-artifact@v4
+        with: { name: desktop-tv, path: out }
+
+  beta:
+    if: github.ref == 'refs/heads/main'
+    needs: [android, hub]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: dl, merge-multiple: true }
+      - name: Publish Beta Release Assets (for Website /download/* links)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: beta
+          target_commitish: ${{ github.sha }}
+          name: ZUBRO TV Latest Build (${{ env.APP_VERSION }})
+          prerelease: false
+          make_latest: true
+          body: |
+            ### ZUBRO TV — All Platform Downloads (v${{ env.APP_VERSION }})
+            - **Android Phone / Android TV / Mi Box:** `ZubroTV-Android.apk`
+            - **Windows 10/11 PC Hub:** `ZubroTV-Windows.zip` (`ZubroTV-Windows.exe`)
+            - **macOS Hub:** `ZubroTV-Mac.zip`
+            - **Samsung Smart TV (Tizen 2018+):** `ZubroTV-Samsung.wgt`
+            - **LG Smart TV (webOS):** `ZubroTV-LG.ipk`
+          files: dl/ZubroTV-*

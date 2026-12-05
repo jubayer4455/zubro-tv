@@ -1,0 +1,24 @@
+{
+  "name": "zubro-tv",
+  "private": true,
+  "version": "1.0.0",
+  "description": "ZUBRO TV — Netflix-style free app for every BDIX FTP & Live TV server in Bangladesh. Android, Android TV, Samsung, LG, Windows, Mac & Web.",
+  "workspaces": [
+    "packages/core",
+    "apps/web",
+    "apps/hub",
+    "directory"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w apps/web",
+    "build": "npm run build -w apps/web && npm run build -w apps/hub",
+    "test": "npm test -w packages/core",
+    "typecheck": "npm run typecheck -w packages/core && npm run typecheck -w apps/web",
+    "hub": "npm start -w apps/hub",
+    "mock": "node scripts/mock-servers.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "AGPL-3.0-only"
+}

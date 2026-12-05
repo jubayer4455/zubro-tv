@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Samsung টিভিতে ZUBRO TV বসানোর গাইড — ধাপে ধাপে</title>
+<meta name="description" content="Samsung Smart TV-তে ZUBRO TV অ্যাপ বসানোর সহজ বাংলা গাইড: Developer Mode, Apps2Samsung, আর সমস্যা হলে কী করবেন।" />
+<meta name="theme-color" content="#07070a" />
+<link rel="icon" href="/icon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;700;800&family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
+<style>
+  :root{--bg:#07070a;--card:#111117;--line:#ffffff14;--line2:#ffffff24;--muted:#ffffffad;--dim:#ffffff70;--green:#22c55e;--amber:#f5b301;--red:#f43f5e}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:#fff;font:17px/1.7 'Hind Siliguri','Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(50vmax 40vmax at 0 0,#16a34a40,transparent 60%),radial-gradient(40vmax 30vmax at 100% 10%,#e11d4830,transparent 60%)}
+  a{color:#86efac}
+  h1,h2,h3{font-family:'Baloo Da 2','Hind Siliguri',sans-serif;line-height:1.25}
+  .wrap{max-width:860px;margin:0 auto;padding:0 20px}
+  nav{display:flex;align-items:center;gap:12px;padding:18px 0}
+  nav a.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font:700 23px 'Baloo Da 2'}
+  nav img{width:38px;height:38px}
+  nav .back{margin-left:auto;color:var(--muted);text-decoration:none;font-size:15px;padding:8px 14px;border:1px solid var(--line2);border-radius:12px}
+  header{padding:30px 0 10px}
+  h1{font-size:clamp(32px,5.5vw,48px)}
+  .lead{color:var(--muted);margin-top:10px;font-size:18px}
+  .need{margin-top:24px;display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .need div{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;font-size:15.5px}
+  .need b{color:#fff}
+  .need span{font-size:22px;line-height:1.2}
+  .toc{margin:26px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+  .toc a{font-size:14.5px;text-decoration:none;color:#fff;background:#ffffff0d;border:1px solid var(--line2);padding:6px 12px;border-radius:99px}
+  .step{position:relative;margin-top:44px;padding:26px 24px 24px 24px;background:var(--card);border:1px solid var(--line);border-radius:24px}
+  .num{position:absolute;top:-22px;left:22px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#22c55e,#15803d);font:800 23px/1 'Baloo Da 2';box-shadow:0 10px 30px -8px #22c55e}
+  .step h2{font-size:26px;margin:8px 0 4px}
+  .step .why{color:var(--dim);font-size:15px;margin-bottom:12px}
+  ol,ul{padding-left:24px;color:var(--muted)}
+  li{margin:7px 0}
+  li::marker{color:#4ade80;font-weight:700}
+  b,strong{color:#fff}
+  .k{display:inline-block;padding:0 8px;border-radius:7px;background:#ffffff1a;border:1px solid var(--line2);color:#fff;font:600 14.5px/1.7 Inter,'Hind Siliguri'}
+  .tip{margin-top:14px;display:block;background:#22c55e14;border:1px solid #22c55e40;border-radius:14px;padding:12px 14px;color:#bbf7d0;font-size:15.5px}
+  .warn{margin-top:14px;display:block;background:#f5b30114;border:1px solid #f5b30140;border-radius:14px;padding:12px 14px;color:#ffe9a8;font-size:15.5px}
+  .tabs{display:flex;gap:6px;margin:12px 0 6px;flex-wrap:wrap}
+  .tabs button{font:inherit;font-size:15px;color:var(--muted);background:#ffffff0a;border:1px solid var(--line2);padding:6px 14px;border-radius:10px;cursor:pointer}
+  .tabs button.on{background:#fff;color:#000;border-color:#fff;font-weight:600}
+  .pane{display:none}.pane.on{display:block}
+  .fig{margin:16px 0 4px;display:flex;justify-content:center}
+  .fig svg{width:100%;max-width:560px;height:auto}
+  .btn{display:inline-flex;align-items:center;gap:10px;margin-top:14px;padding:13px 20px;border-radius:14px;font-weight:700;text-decoration:none;color:#fff;background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:0 12px 30px -10px #22c55e}
+  .btn.o{background:#ffffff0d;border:1.5px solid var(--line2);box-shadow:none}
+  .btns{display:flex;flex-wrap:wrap;gap:10px}
+  h2.sec{font-size:30px;margin:60px 0 6px}
+  details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:0 18px;margin-top:10px}
+  details[open]{border-color:#22c55e55}
+  summary{cursor:pointer;list-style:none;padding:15px 0;font-weight:600;display:flex;justify-content:space-between;gap:12px}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+";color:#4ade80;font:700 22px/1 Inter;transition:transform .3s}
+  details[open] summary::after{transform:rotate(45deg)}
+  details>div{padding-bottom:16px;color:var(--muted);font-size:16px}
+  footer{margin:60px 0 30px;color:var(--dim);font-size:14px;text-align:center}
+  @media (max-width:640px){.need{grid-template-columns:1fr}.step{padding:26px 18px 20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav><a class="brand" href="/"><img src="/icon.svg" alt="" />ZUBRO TV</a><a class="back" href="/#download">← ডাউনলোড পেজ</a></nav>
+
+  <header>
+    <h1>Samsung টিভিতে ZUBRO TV বসানোর গাইড</h1>
+    <p class="lead">একবার বসাতে ১০–১৫ মিনিট লাগে। প্রতিটা ধাপ ধীরে ধীরে মিলিয়ে করুন। কোথাও আটকালে নিচের <a href="#help">"সমস্যা হলে"</a> অংশটা দেখুন, বেশিরভাগ উত্তর সেখানেই আছে।</p>
+    <div class="need">
+      <div><span>📺</span><div><b>Samsung Smart TV, ২০১৮ বা পরের মডেল</b><br />২০১৭ বা তার আগের টিভিতে চলবে না</div></div>
+      <div><span>📶</span><div><b>একই WiFi / রাউটার</b><br />টিভি আর PC (বা ফোন) একই নেটওয়ার্কে থাকতে হবে</div></div>
+      <div><span>💻</span><div><b>একটা PC অথবা Android ফোন</b><br />শুধু বসানোর সময় লাগবে, পরে লাগবে না</div></div>
+      <div><span>👤</span><div><b>একটা Samsung অ্যাকাউন্ট (ফ্রি)</b><br />না থাকলে বসানোর সময় খুলে নিতে পারবেন</div></div>
+    </div>
+    <div style="margin-top:26px"><video controls playsinline preload="metadata" poster="/video/samsung-tv-guide.jpg" style="width:100%;border-radius:18px;border:1px solid #ffffff24;background:#000;display:block"><source src="/video/samsung-tv-guide.mp4" type="video/mp4" /></video><p style="color:var(--dim);font-size:14.5px;margin-top:8px;text-align:center">▶ দেড় মিনিটের ভিডিওতে পুরোটা দেখুন — বিস্তারিত ধাপ নিচে</p></div>
+    <div class="toc">
+      <a href="#s1">১. IP খুঁজুন</a><a href="#s2">২. Developer Mode</a><a href="#s3">৩. ফাইল নামান</a><a href="#s4">৪. Apps2Samsung</a><a href="#s5">৫. বসান</a><a href="#s6">৬. চালু করুন</a><a href="#help">সমস্যা হলে</a>
+    </div>
+  </header>
+
+  <!-- 1 -->
+  <section class="step" id="s1">
+    <div class="num">১</div>
+    <h2>যেটা দিয়ে বসাবেন, তার IP খুঁজে লিখে রাখুন</h2>
+    <p class="why">টিভিকে জানাতে হবে কোন PC বা ফোন থেকে অ্যাপ আসবে। তাই সেটার ঠিকানা (IP) লাগবে।</p>
+    <div class="tabs" data-group="ip"><button class="on" data-p="win">Windows PC</button><button data-p="and">Android ফোন</button><button data-p="mac">Mac</button></div>
+    <div class="pane on" data-group="ip" data-p="win"><ol>
+      <li>কিবোর্ডে <span class="k">Windows</span> + <span class="k">R</span> একসাথে চাপুন</li>
+      <li><span class="k">cmd</span> লিখে <span class="k">Enter</span> দিন — একটা কালো উইন্ডো খুলবে</li>
+      <li><span class="k">ipconfig</span> লিখে <span class="k">Enter</span> দিন</li>
+      <li><b>IPv4 Address</b> লাইনের নম্বরটা লিখে রাখুন — যেমন <b>192.168.0.105</b></li>
+    </ol></div>
+    <div class="pane" data-group="ip" data-p="and"><ol>
+      <li><b>Settings → WiFi</b> → যে WiFi-তে আছেন তার পাশের ⚙️ চাপুন</li>
+      <li><b>IP address</b> লেখা নম্বরটা লিখে রাখুন (Samsung ফোনে: WiFi নাম → নিচে <b>View more</b>)</li>
+      <li>অথবা <b>Settings → About phone → Status → IP address</b></li>
+    </ol></div>
+    <div class="pane" data-group="ip" data-p="mac"><ol>
+      <li><b>System Settings → Wi‑Fi</b> → যে WiFi-তে আছেন তার পাশে <b>Details</b></li>
+      <li><b>IP address</b> নম্বরটা লিখে রাখুন</li>
+    </ol></div>
+    <div class="tip">💡 নম্বরটা সাধারণত <b>192.168.x.x</b> বা <b>10.x.x.x</b> ধরনের হয়।</div>
+  </section>
+
+  <!-- 2 -->
+  <section class="step" id="s2">
+    <div class="num">২</div>
+    <h2>টিভিতে Developer Mode চালু করুন</h2>
+    <p class="why">এটা চালু না করলে Samsung বাইরের কোনো অ্যাপ বসাতে দেয় না। একবার চালু করলেই হয়।</p>
+    <ol>
+      <li>রিমোটের <span class="k">Home</span> বাটন চাপুন → <b>Apps</b> খুলুন</li>
+      <li>Apps পেজ খোলা অবস্থায় রিমোটে চাপুন <span class="k">1</span> <span class="k">2</span> <span class="k">3</span> <span class="k">4</span> <span class="k">5</span>
+        <br />রিমোটে নম্বর বাটন না থাকলে <span class="k">123</span> বাটন চাপুন, স্ক্রিনে নম্বর আসবে, সেখানে 12345 দিন</li>
+      <li>একটা বক্স আসবে — <b>Developer mode</b> চালু (<b>On</b>) করুন</li>
+      <li><b>Host PC IP</b>-এ ধাপ ১-এ লিখে রাখা নম্বরটা দিন → <b>OK</b></li>
+      <li>টিভি <b>রিস্টার্ট</b> করুন: প্লাগ খুলে ৩০ সেকেন্ড পর আবার লাগান</li>
+      <li>আবার Apps খুললে ওপরে <b>Develop Mode</b> লেখা দেখবেন — তাহলে ঠিক হয়েছে ✅</li>
+    </ol>
+    <div class="fig"><svg viewBox="0 0 560 250" xmlns="http://www.w3.org/2000/svg" font-family="Inter,Hind Siliguri,sans-serif">
+      <rect x="10" y="10" width="380" height="230" rx="14" fill="#1b1b24" stroke="#ffffff22"/>
+      <rect x="22" y="22" width="356" height="206" rx="6" fill="#0d1a2b"/>
+      <text x="40" y="52" fill="#ffffff99" font-size="13">Apps</text>
+      <rect x="80" y="70" width="240" height="140" rx="10" fill="#f1f5f9"/>
+      <text x="200" y="98" fill="#111" font-size="15" font-weight="700" text-anchor="middle">Developer mode</text>
+      <text x="98" y="130" fill="#333" font-size="13">Developer mode</text>
+      <rect x="248" y="117" width="48" height="20" rx="10" fill="#22c55e"/><circle cx="285" cy="127" r="8" fill="#fff"/><text x="232" y="131" fill="#16a34a" font-size="11" font-weight="700">On</text>
+      <text x="98" y="162" fill="#333" font-size="13">Host PC IP</text>
+      <rect x="180" y="149" width="118" height="22" rx="4" fill="#fff" stroke="#22c55e" stroke-width="2"/><text x="188" y="164" fill="#111" font-size="12">192.168.0.105</text>
+      <rect x="160" y="182" width="80" height="20" rx="5" fill="#2563eb"/><text x="200" y="196" fill="#fff" font-size="12" font-weight="700" text-anchor="middle">OK</text>
+      <rect x="430" y="20" width="96" height="220" rx="44" fill="#22222c" stroke="#ffffff22"/>
+      <g fill="#33333f" stroke="#ffffff18">
+        <rect x="448" y="70" width="18" height="16" rx="4"/><rect x="469" y="70" width="18" height="16" rx="4"/><rect x="490" y="70" width="18" height="16" rx="4"/>
+        <rect x="448" y="90" width="18" height="16" rx="4"/><rect x="469" y="90" width="18" height="16" rx="4"/>
+      </g>
+      <g fill="#22c55e"><rect x="448" y="70" width="18" height="16" rx="4"/><rect x="469" y="70" width="18" height="16" rx="4"/><rect x="490" y="70" width="18" height="16" rx="4"/><rect x="448" y="90" width="18" height="16" rx="4"/><rect x="469" y="90" width="18" height="16" rx="4"/></g>
+      <g fill="#04150a" font-size="11" font-weight="800" text-anchor="middle"><text x="457" y="82">1</text><text x="478" y="82">2</text><text x="499" y="82">3</text><text x="457" y="102">4</text><text x="478" y="102">5</text></g>
+      <circle cx="478" cy="150" r="22" fill="#33333f" stroke="#ffffff22"/><circle cx="478" cy="150" r="9" fill="#44444f"/>
+      <text x="478" y="44" fill="#ffffff88" font-size="10" text-anchor="middle">রিমোট</text>
+    </svg></div>
+    <div class="warn">⚠️ 12345 চাপার সময় স্ক্রিনের কিবোর্ড খুলবেন না, সরাসরি রিমোট বা <b>123</b> বাটনের নম্বর দিয়ে চাপুন। বক্স না এলে টিভির ইন্টারনেট চালু আছে কিনা দেখুন।</div>
+  </section>
+
+  <!-- 3 -->
+  <section class="step" id="s3">
+    <div class="num">৩</div>
+    <h2>ZUBRO TV-র টিভি ফাইলটা নামান</h2>
+    <p class="why">যে PC বা ফোন থেকে বসাবেন, সেটাতেই নামান।</p>
+    <a class="btn" href="/download/ZubroTV-Samsung.wgt">⬇ ZubroTV-Samsung.wgt নামান</a>
+    <div class="warn">⚠️ এই ফাইলটাই নিন। ZIP থেকে নিজে wgt বানালে টিভিতে লোগো আসার পর <b>ফাঁকা কালো স্ক্রিন</b> আসে।</div>
+  </section>
+
+  <!-- 4 -->
+  <section class="step" id="s4">
+    <div class="num">৪</div>
+    <h2>Apps2Samsung নামান</h2>
+    <p class="why">এটা একটা ফ্রি টুল, যেটা PC বা ফোন থেকে Samsung টিভিতে অ্যাপ পাঠায়।</p>
+    <ol>
+      <li>এই পেজে যান: <a href="https://github.com/Apps2Samsung/Apps2Samsung/releases" target="_blank" rel="noopener">github.com/Apps2Samsung/…/releases</a></li>
+      <li><b>Stable</b> ভার্সনের নিচে <b>Assets</b>-এ ক্লিক করে খুলুন</li>
+      <li><b>Windows PC:</b> নামের শেষে <b>win-x64.msi</b> লেখা ফাইলটা নামিয়ে ইনস্টল করুন
+        <br /><b>Android ফোন:</b> নামের শেষে <b>android.apk</b> লেখা ফাইলটা নামিয়ে ইনস্টল করুন
+        <br /><b>Mac:</b> নামে <b>mac</b> বা <b>osx</b> লেখা ফাইলটা</li>
+    </ol>
+    <div class="tip">💡 Windows "Windows protected your PC" বললে <b>More info → Run anyway</b>। Android ফোনে "Scan app" বা "Unknown apps" এলে Allow দিন।</div>
+  </section>
+
+  <!-- 5 -->
+  <section class="step" id="s5">
+    <div class="num">৫</div>
+    <h2>Apps2Samsung দিয়ে টিভিতে বসান</h2>
+    <ol>
+      <li>টিভি চালু রাখুন। Apps2Samsung খুলুন</li>
+      <li>টিভি খুঁজতে দিন (<b>Scan</b>)। লিস্টে আপনার টিভি এলে সেটা বেছে নিন
+        <br />না এলে টিভির IP হাতে লিখে দিন — টিভিতে <b>Settings → General → Network → Network Status → IP Settings</b>-এ পাবেন</li>
+      <li>অ্যাপ বাছাইয়ের জায়গায় নিজের ফাইল দেওয়ার অপশন বেছে নিয়ে ধাপ ৩-এ নামানো <b>ZubroTV-Samsung.wgt</b> দিন</li>
+      <li><b>Install</b> চাপুন</li>
+      <li>প্রথমবার ব্রাউজারে <b>Samsung অ্যাকাউন্টে লগইন</b> চাইবে — লগইন করুন। এতে আপনার টিভির জন্য একটা সার্টিফিকেট তৈরি হয়। পরের বার আর লাগবে না</li>
+      <li>"Installed / successfully" ধরনের লেখা এলে হয়ে গেছে 🎉</li>
+    </ol>
+    <div class="tip">💡 বসানোর পুরো সময়টা টিভি চালু রাখুন আর Apps2Samsung বন্ধ করবেন না।</div>
+  </section>
+
+  <!-- 6 -->
+  <section class="step" id="s6">
+    <div class="num">৬</div>
+    <h2>টিভিতে ZUBRO TV চালু করুন</h2>
+    <ol>
+      <li>রিমোটে <span class="k">Home</span> → <b>Apps</b> → নিচে নামলে <b>ZUBRO TV</b> পাবেন</li>
+      <li>প্রথমবার <b>বাংলা</b> বেছে নিন → <b>শুরু করুন</b> — অ্যাপ নিজেই আপনার ISP-র সার্ভার খুঁজবে (প্রথমবার ১–২ মিনিট লাগতে পারে)</li>
+      <li>সহজে খোলার জন্য ZUBRO TV-তে রিমোটের OK চেপে ধরে রেখে <b>Move</b> দিয়ে Home বারের সামনে রাখুন</li>
+    </ol>
+    <div class="tip">💡 নতুন ভার্সন এলে শুধু ধাপ ৩ আর ৫ আবার করুন — আগেরটার ওপরেই বসে যাবে, সেটিংস মুছবে না।</div>
+  </section>
+
+  <h2 class="sec" id="help">সমস্যা হলে</h2>
+  <p class="lead">নিচের প্রশ্নে চাপ দিলে উত্তর খুলবে।</p>
+
+  <details><summary>Apps-এ 12345 চাপলে কিছু আসে না</summary><div><ul>
+    <li>Apps পেজ পুরো খুলে যাওয়ার পর চাপুন, একটু ধীরে ধীরে।</li>
+    <li>টিভি ইন্টারনেটে যুক্ত আছে কিনা দেখুন — না থাকলে বক্স আসে না।</li>
+    <li>স্ক্রিনের কিবোর্ড না খুলে রিমোটের <b>123</b> বাটনের নম্বর দিয়ে চাপুন। তাও না হলে ফোনের <b>SmartThings</b> অ্যাপের রিমোট থেকে চেষ্টা করুন।</li>
+  </ul></div></details>
+
+  <details><summary>Apps2Samsung টিভি খুঁজে পায় না</summary><div><ul>
+    <li>টিভি আর PC/ফোন একই WiFi-তে আছে? অনেক রাউটারে 2.4G আর 5G আলাদা নামে থাকে — দুটো ডিভাইস একই নামের WiFi-তে রাখুন।</li>
+    <li>Developer Mode-এর <b>Host PC IP</b> আর ধাপ ১-এর IP হুবহু মিলছে কিনা দেখুন। রাউটার রিস্টার্ট হলে PC-র IP বদলে যেতে পারে — তখন নতুন IP দিয়ে ধাপ ২ আবার করুন।</li>
+    <li>টিভির প্লাগ খুলে ৩০ সেকেন্ড পর আবার চালু করুন।</li>
+    <li>Scan-এ না এলে টিভির IP হাতে লিখে দিন (ধাপ ৫ দেখুন)।</li>
+  </ul></div></details>
+
+  <details><summary>লোগো আসে, তারপর পুরো কালো / ফাঁকা স্ক্রিন</summary><div><ul>
+    <li>সাধারণত নিজে ZIP থেকে wgt বানালে বা পুরোনো ফাইল দিলে এমন হয়। টিভি থেকে ZUBRO TV মুছে (নিচের প্রশ্ন দেখুন) এই সাইটের <b>ZubroTV-Samsung.wgt</b> দিয়ে আবার বসান।</li>
+    <li>১ মিনিট অপেক্ষা করুন — প্রথমবার সার্ভার খুঁজতে সময় লাগে।</li>
+  </ul></div></details>
+
+  <details><summary>"already installed" বা সার্টিফিকেট মেলে না বলছে</summary><div><ul>
+    <li>আগে অন্যভাবে বসানো ZUBRO TV থাকলে প্রথমে সেটা মুছুন: টিভিতে <b>Apps</b> → ZUBRO TV-র ওপর রিমোটের <b>OK চেপে ধরে রাখুন</b> → <b>Delete</b>। তারপর আবার বসান।</li>
+    <li>Apps2Samsung-এর ইনস্টল করা অ্যাপের তালিকা থেকেও মুছতে পারবেন।</li>
+  </ul></div></details>
+
+  <details><summary>Samsung অ্যাকাউন্ট নেই / লগইন হচ্ছে না</summary><div><ul>
+    <li>লগইন পেজেই <b>Create account</b> দিয়ে ফ্রিতে খুলতে পারবেন — ইমেইল আর পাসওয়ার্ড লাগবে।</li>
+    <li>লগইন পেজটা Apps2Samsung যে PC/ফোনে চলছে সেখানকার ব্রাউজারে খোলে। লগইন শেষ করে Apps2Samsung-এ ফিরে আসুন।</li>
+  </ul></div></details>
+
+  <details><summary>আমার টিভি ২০১৭ বা তার আগের</summary><div><ul>
+    <li>ওই টিভিতে ZUBRO TV বসবে না। সবচেয়ে সহজ উপায়: একটা <b>Android TV বক্স/স্টিক</b> (Mi Box, Mi TV Stick ইত্যাদি) টিভির HDMI-তে লাগিয়ে <a href="/#android">Android APK</a> বসান।</li>
+    <li>অথবা PC-তে ZUBRO TV চালু রেখে টিভির ব্রাউজারে PC-র দেখানো লিংক খুলুন।</li>
+  </ul></div></details>
+
+  <details><summary>অ্যাপ চলে, কিন্তু কোনো মুভি বা চ্যানেল নেই</summary><div><ul>
+    <li>BDIX সার্ভার শুধু বাসার ব্রডব্যান্ড লাইনে চলে। টিভি সেই লাইনের WiFi/তারে আছে কিনা দেখুন।</li>
+    <li>অ্যাপের <b>সার্ভার</b> পেজে আবার খুঁজতে দিন। আপনার ISP-র সার্ভারের লিংক জানা থাকলে সেখানে নিজে যোগ করতে পারবেন।</li>
+  </ul></div></details>
+
+  <details><summary>টিভিতে কি নিজে নিজে আপডেট হবে?</summary><div><ul>
+    <li>এখনো না। নতুন ভার্সন এলে এই পেজ থেকে ফাইল নামিয়ে ধাপ ৫ আবার করুন — ২ মিনিটের কাজ।</li>
+  </ul></div></details>
+
+  <div class="btns" style="margin-top:34px">
+    <a class="btn" href="/download/ZubroTV-Samsung.wgt">⬇ ZubroTV-Samsung.wgt</a>
+    <a class="btn o" href="https://github.com/Apps2Samsung/Apps2Samsung/releases" target="_blank" rel="noopener">Apps2Samsung</a>
+    <a class="btn o" href="https://github.com/jubayer4455/zubro-tv/issues" target="_blank" rel="noopener">তাও না হলে এখানে জানান</a>
+  </div>
+
+  <footer>ZUBRO TV · <a href="/">হোম</a> · Apps2Samsung ZUBRO TV-র অংশ নয়, এটা আলাদা ফ্রি টুল</footer>
+</div>
+<script>
+document.querySelectorAll('.tabs').forEach(function(t){
+  t.addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(!b)return;
+    var g=t.dataset.group;
+    t.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b);});
+    document.querySelectorAll('.pane[data-group="'+g+'"]').forEach(function(p){p.classList.toggle('on',p.dataset.p===b.dataset.p);});
+  });
+});
+</script>
+
+</body>
+</html>

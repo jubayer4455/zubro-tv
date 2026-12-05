@@ -1,0 +1,17 @@
+name = "janala-directory"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "janala"
+database_id = "69e52423-7ce9-4bfc-a6f6-6e3650cb24f5"   # npx wrangler d1 create janala
+
+# Secrets (never commit them):
+#   npx wrangler secret put TMDB_KEY      (free key from themoviedb.org)
+#   npx wrangler secret put ADMIN_TOKEN   (long random string, for moderation)
+#   npx wrangler secret put SALT          (long random string, for hashing IPs)
+
+[triggers]
+crons = ["17 3 * * *"]   # daily cleanup of expired rate/pair rows

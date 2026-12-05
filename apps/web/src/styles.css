@@ -1,0 +1,153 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body,
+#root {
+  min-height: 100%;
+  background: #07070a;
+}
+body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+:lang(bn),
+html[lang='bn'] body {
+  font-family: 'Hind Siliguri', 'Inter Variable', system-ui, sans-serif;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+/* rows far below the fold don't cost layout time on slow TVs */
+.row-section {
+  content-visibility: auto;
+  contain-intrinsic-size: 320px;
+}
+/* Big screens & TVs: the whole UI scales with the screen (see main.tsx) */
+html {
+  font-size: calc(16px * var(--ui-scale, 1));
+}
+html.tv .cursor-auto {
+  cursor: none;
+}
+img {
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* ── Janala logo animation: shutters open, sun rises, play pops ───────────── */
+.jl-anim .jl-shutter-l,
+.jl-anim .jl-shutter-r {
+  transform-box: fill-box;
+  animation: jl-open 1.05s cubic-bezier(.34, 1.36, .5, 1) .15s both;
+}
+.jl-anim .jl-shutter-l { transform-origin: right center; }
+.jl-anim .jl-shutter-r { transform-origin: left center; }
+@keyframes jl-open {
+  from { transform: scaleX(-1); }
+  to { transform: scaleX(1); }
+}
+.jl-anim .jl-sun { animation: jl-rise .9s cubic-bezier(.2, .8, .2, 1) .45s both; }
+@keyframes jl-rise {
+  from { transform: translateY(70px); }
+  to { transform: none; }
+}
+.jl-anim .jl-play {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: popIn .4s ease-out 1s both;
+}
+.jl-anim .jl-glow { animation: fadeIn 1.2s ease-out .5s both, jl-breathe 3s ease-in-out 1.7s infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes jl-breathe { 50% { transform: scale(1.06); opacity: .85; } }
+.jl-anim .jl-rays {
+  transform-box: view-box;
+  transform-origin: 256px 270px;
+  animation: jl-rays-in 1.2s ease-out .55s both, jl-spin 40s linear 1.7s infinite;
+}
+@keyframes jl-rays-in { from { opacity: 0; transform: scale(.4) rotate(-20deg); } to { opacity: 1; transform: none; } }
+@keyframes jl-spin { to { transform: rotate(360deg); } }
+.jl-anim .jl-shutter-l, .jl-anim .jl-shutter-r, .jl-anim .jl-sun, .jl-anim .jl-play { will-change: transform; }
+.jl-word { animation: pageIn .5s ease-out .7s both; }
+@keyframes popIn {
+  0% { opacity: 0; transform: scale(.4); }
+  70% { opacity: 1; transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pageIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* posters fade in once loaded, over a soft shimmer */
+.poster-img { opacity: 0; transition: opacity .45s ease; }
+.poster-img.is-loaded { opacity: 1; }
+.poster-wrap {
+  background: linear-gradient(110deg, #16161f 8%, #20202c 18%, #16161f 33%);
+  background-size: 200% 100%;
+  animation: posterShimmer 1.4s linear infinite;
+}
+.poster-wrap.is-loaded { animation: none; background: #16161f; }
+@keyframes posterShimmer { to { background-position-x: -200%; } }
+
+/* buttons feel pressable */
+button:active:not(:disabled) { transform: scale(.97); }
+
+/* people who asked their device for less motion get (almost) none */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+@keyframes progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes fadeOut { to { opacity: 0; transform: scale(1.2); } }
+
+/* ── Lite mode: old, slow TV engines (see isOldEngine in lib/platform.ts) ──────
+   Blur, shadows and decorative animations cost each frame on a 2019 TV and make the
+   remote feel laggy. The picture stays the same, just without the extras. */
+html.lite *,
+html.lite *::before,
+html.lite *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transition-duration: 0s !important;
+}
+html.lite .animate-shimmer,
+html.lite .animate-cardIn,
+html.lite .animate-pageIn,
+html.lite .animate-fadeUp,
+html.lite .animate-fadeIn,
+html.lite .animate-float,
+html.lite .jl-anim * {
+  animation: none !important;
+}
+html.lite .shadow-card,
+html.lite .shadow-2xl,
+html.lite .shadow-lg {
+  box-shadow: none !important;
+}
+/* Chrome < 83 can't lay out a <button> as a grid → icons inside sat in a corner.
+   Same centring with flexbox, which those engines do support on buttons. */
+html.lite button.grid.place-items-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* Old TVs: a box with a fixed shape (aspect-video …) that also centres its content with grid gets its
+   height from an empty spacer, and in a grid that spacer became an extra row above the logo.
+   Same look with plain positioning: the box keeps its shape, the content sits in the middle. */
+html.lite .grid.place-items-center[class*='aspect-'] {
+  display: block;
+  position: relative;
+}
+html.lite .grid.place-items-center[class*='aspect-'] > * {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  -webkit-transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%);
+}
