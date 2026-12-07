@@ -156,7 +156,19 @@ export function Search() {
               className="flex shrink-0 items-center gap-2 rounded-full bg-white/10 py-1.5 pl-1.5 pr-4 hover:bg-white/20 [&.is-focused]:bg-white [&.is-focused]:text-black"
             >
               <span className="grid h-8 w-8 place-items-center overflow-hidden rounded-full bg-white">
-                {c.logo ? <img src={c.logo} alt="" loading="lazy" className="h-6 w-6 object-contain" /> : <Radio className="h-4 w-4 text-black" />}
+                {c.logo ? (
+                  <img
+                    src={c.logo}
+                    alt=""
+                    loading="lazy"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                    }}
+                    className="h-6 w-6 object-contain"
+                  />
+                ) : (
+                  <Radio className="h-4 w-4 text-black" />
+                )}
               </span>
               <span className="text-sm font-semibold">{c.name}</span>
             </F>

@@ -1,6 +1,6 @@
 import type { Channel, Title } from '@janala/core';
 import { Info, Play, Plus, Radio, Server } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BackdropMotion } from '../components/BackdropMotion';
 import { Logo } from '../components/Nav';
@@ -113,6 +113,14 @@ function Hero({ titles }: { titles: Title[] }) {
   );
 }
 
+const HomeChannelThumb = memo(function HomeChannelThumb({ c }: { c: Channel }) {
+  const [bad, setBad] = useState(false);
+  if (!c.logo || bad) {
+    return <span className="px-1 text-center text-xs font-black leading-tight text-black/75">{c.name.replace(/\b(HD|TV)\b/g, '').trim().slice(0, 14)}</span>;
+  }
+  return <img src={c.logo} alt="" loading="lazy" decoding="async" onError={() => setBad(true)} className="max-h-full max-w-full object-contain" />;
+});
+
 /** Web-browser Home showcase: instant access to all Live TV categories without any intrusive download wall. */
 function WebLiveHome() {
   const lang = useLang();
@@ -195,11 +203,7 @@ function WebLiveHome() {
                   className="flex w-32 shrink-0 flex-col items-center gap-2 rounded-2xl bg-white/5 p-3 transition-transform duration-150 hover:-translate-y-0.5 hover:bg-white/10 md:w-36 [&.is-focused]:bg-white [&.is-focused]:text-black"
                 >
                   <div className="grid aspect-video w-full place-items-center overflow-hidden rounded-xl bg-white p-1.5">
-                    {c.logo ? (
-                      <img src={c.logo} alt="" loading="lazy" decoding="async" className="max-h-full max-w-full object-contain" />
-                    ) : (
-                      <span className="text-center text-xs font-black text-black/75">{c.name.slice(0, 14)}</span>
-                    )}
+                    <HomeChannelThumb c={c} />
                   </div>
                   <span className="line-clamp-1 text-center text-xs font-semibold">{c.name}</span>
                 </F>

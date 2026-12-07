@@ -250,8 +250,13 @@ export function Servers() {
     for (const c of channels) m.set(c.serverId, (m.get(c.serverId) ?? 0) + 1);
     return m;
   }, [catalog, channels]);
-  const sorted = [...servers].sort((a, b) => Number(!!b.reachable) - Number(!!a.reachable) || (a.latencyMs ?? 9e9) - (b.latencyMs ?? 9e9));
-  const online = servers.filter((s) => s.reachable).length;
+  const sorted = [...servers].sort(
+    (a, b) =>
+      Number(b.enabled !== false && !!b.reachable) - Number(a.enabled !== false && !!a.reachable) ||
+      Number(b.enabled !== false) - Number(a.enabled !== false) ||
+      (a.latencyMs ?? 9e9) - (b.latencyMs ?? 9e9),
+  );
+  const online = servers.filter((s) => s.enabled !== false && s.reachable).length;
 
   return (
     <div className="mx-auto max-w-4xl px-4 pb-10 pt-6 md:px-8 md:pt-10">

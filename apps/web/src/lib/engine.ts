@@ -34,8 +34,8 @@ import { directory, directoryBase } from './directory';
 import { settings } from './settings';
 import { knownServers, probeAll } from './discover';
 import { fetchMeta } from './meta';
-import { httpClient } from './http';
-import { isOldEngine, platform } from './platform';
+import { canBrowseServers, httpClient } from './http';
+import { isOldEngine } from './platform';
 import { shareChannels, shareFromPhone } from './shelf';
 import { indexProgressByTitle, useStore, toast, type Progress } from './store';
 import { t } from './i18n';
@@ -385,11 +385,11 @@ export async function refresh(force = false) {
           results.push({ id: s.id, ok: true, kind: s.kind });
           return;
         }
-        const target = s.roots?.[0] ? new URL(encodeURI(s.roots[0]), s.url).toString() : s.url;
-        if (platform() === 'web' && typeof location !== 'undefined' && location.protocol === 'https:' && !settings.get().hubUrl && target.startsWith('http://')) {
+        if (!canBrowseServers()) {
           patchServer(s.id, { reachable: false });
           return;
         }
+        const target = s.roots?.[0] ? new URL(encodeURI(s.roots[0]), s.url).toString() : s.url;
         const r = await probe(ctx(), target, 3500);
         patchServer(s.id, { reachable: r.ok, latencyMs: r.ms });
         results.push({ id: s.id, ok: r.ok, kind: s.kind });
@@ -552,8 +552,8 @@ let discovering = false;
 /** Try every known BDIX server; add the ones that answer on this connection. */
 export async function discover(force = false) {
   if (discovering) return;
-  // Hosted HTTPS web app cannot probe plain-http RFC1918 BDIX LAN addresses (browsers block Mixed Content)
-  if (platform() === 'web' && typeof location !== 'undefined' && location.protocol === 'https:' && !settings.get().hubUrl) return;
+  // Hosted web app without a local Hub cannot browse third-party BDIX servers directly (CORS / Mixed Content)
+  if (!canBrowseServers()) return;
   // QA / dev runs against mock servers: don't probe the real internet unless asked
   if (!force && localStorage.getItem('janala:dev') === '1') return;
   const last = (await db.get<number>('discoveredAt')) ?? 0;
