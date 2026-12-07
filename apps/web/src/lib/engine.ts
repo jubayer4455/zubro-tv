@@ -59,7 +59,8 @@ function enabledServers() {
 }
 
 let catalogWorker: Worker | null | false = null;
-let workerJobId = 0;
+let workerBusy = false;
+let workerPending = false;
 
 function getCatalogWorker(): Worker | null {
   if (catalogWorker === false) return null;
@@ -71,12 +72,18 @@ function getCatalogWorker(): Worker | null {
   try {
     const w = new Worker(new URL('./catalog.worker.ts', import.meta.url), { type: 'module' });
     w.onmessage = (e: MessageEvent<WorkerRes>) => {
-      const { id, catalog, rows } = e.data;
-      if (id !== workerJobId) return; // superseded by newer rebuild
+      workerBusy = false;
+      const { catalog, rows } = e.data;
       applyCatalogResult(catalog, rows);
+      if (workerPending) {
+        workerPending = false;
+        rebuild();
+      }
     };
     w.onerror = () => {
+      workerBusy = false;
       catalogWorker = false;
+      rebuild();
     };
     catalogWorker = w;
     return w;
@@ -101,6 +108,61 @@ function applyCatalogResult(catalog: Title[], rows: Row[]) {
   }
 }
 
+function serverUrlKey(raw: string): string {
+  try {
+    const u = new URL(raw);
+    const host = u.hostname.toLowerCase().replace(/^www\./, '');
+    const port = u.port ? ':' + u.port : '';
+    const path = u.pathname.replace(/\/+$/, '');
+    return `${host}${port}${path}`;
+  } catch {
+    return raw.toLowerCase().replace(/\/+$/, '');
+  }
+}
+
+async function dedupeServersList(list: ServerEntry[]): Promise<{ servers: ServerEntry[]; changed: boolean }> {
+  const rank = (s: ServerEntry) => (s.source === 'user' ? 3 : s.source === 'directory' ? 2 : 1) + (s.lastScan ? 0.5 : 0);
+  const kept = new Map<string, ServerEntry>();
+  const dropIds: string[] = [];
+  for (const s of list) {
+    if (isLiveKind(s.kind)) {
+      kept.set('id:' + s.id, s);
+      continue;
+    }
+    const key = serverUrlKey(s.url);
+    const existing = kept.get(key);
+    if (!existing) {
+      kept.set(key, s);
+    } else if (rank(s) > rank(existing)) {
+      dropIds.push(existing.id);
+      const merged: ServerEntry = {
+        ...s,
+        enabled: s.userDisabled ? false : s.enabled !== false && existing.enabled !== false,
+        reachable: s.reachable ?? existing.reachable,
+        latencyMs: s.latencyMs ?? existing.latencyMs,
+        lastScan: s.lastScan ?? existing.lastScan,
+      };
+      kept.set(key, merged);
+      const oldItems = items.get(existing.id);
+      if (oldItems?.length && !(items.get(s.id)?.length)) items.set(s.id, oldItems);
+      items.delete(existing.id);
+    } else {
+      dropIds.push(s.id);
+      if (existing.lastScan === undefined && s.lastScan !== undefined) {
+        existing.lastScan = s.lastScan;
+      }
+      const dupItems = items.get(s.id);
+      if (dupItems?.length && !(items.get(existing.id)?.length)) items.set(existing.id, dupItems);
+      items.delete(s.id);
+    }
+  }
+  for (const id of dropIds) {
+    await db.del('items:' + id);
+    await db.del('channels:' + id);
+  }
+  return { servers: [...kept.values()], changed: dropIds.length > 0 };
+}
+
 function rebuild() {
   const live = new Set(enabledServers().filter((s) => s.reachable !== false).map((s) => s.id));
   const all: RawItem[] = [];
@@ -115,13 +177,19 @@ function rebuild() {
     .map(([k]) => k.split('|')[0]);
   const pin = settings.get().pinRows;
 
-  const w = all.length >= 250 ? getCatalogWorker() : null;
+  // Use Web Worker for medium/large libraries, with strict single-flight locking (never starve/discard!)
+  const w = all.length >= 400 ? getCatalogWorker() : null;
   if (w) {
-    const id = ++workerJobId;
+    if (workerBusy) {
+      workerPending = true;
+      return;
+    }
+    workerBusy = true;
+    workerPending = false;
     const knownList: [string, Meta][] = [];
     for (const [k, v] of metas) if (v) knownList.push([k, v]);
     const req: WorkerReq = {
-      id,
+      id: 1,
       all,
       metas: knownList,
       opts: {
@@ -135,7 +203,7 @@ function rebuild() {
     return;
   }
 
-  workerJobId++;
+  workerPending = false;
   const known = new Map<string, Meta>();
   for (const [k, v] of metas) if (v) known.set(k, v);
   const catalog = buildCatalog(all, known);
@@ -243,12 +311,14 @@ async function scanServer(s: ServerEntry) {
     // an old TV has a weak CPU: crawl gently and refresh the screen rarely, so the remote stays responsive
     for await (const it of conn.scan(ctx(), s, { concurrency: LITE ? 2 : 4, maxItems: LITE ? LITE_PER_SERVER : undefined })) {
       fresh.push(it);
-      if (fresh.length % (LITE ? 1000 : 100) === 0) {
-        // show new things as they arrive, keep older cached ones meanwhile
+      const firstPaint = !useStore.getState().rows.length && fresh.length === 40;
+      const step = LITE ? 1000 : 250;
+      if (firstPaint || fresh.length % step === 0) {
+        // Show new movies right away (especially on first scan), keeping older cached ones meanwhile
         const seen = new Set(fresh.map((f) => f.ref));
         items.set(s.id, [...fresh, ...old.filter((o) => !seen.has(o.ref))]);
         useStore.setState({ scan: { active: true, server: s.name, items: fresh.length } });
-        scheduleRebuild(LITE ? 15000 : 1200);
+        scheduleRebuild(firstPaint ? 50 : LITE ? 15000 : 3500);
       }
     }
     if (!fresh.length && s.source === 'discovered') {
@@ -319,8 +389,10 @@ export async function syncAdminNow(force = false): Promise<boolean> {
       }
     }
 
-    // Newly added servers/playlists from /admin or directory
+    // Newly added servers/playlists from /admin or directory (skip duplicate non-live URLs already saved)
+    const knownUrls = new Set(next.filter((x) => !isLiveKind(x.kind)).map((x) => serverUrlKey(x.url)));
     for (const d of dirById.values()) {
+      if (!isLiveKind(d.kind) && knownUrls.has(serverUrlKey(d.url))) continue;
       const entry: ServerEntry = {
         id: d.id,
         url: d.url,
@@ -333,13 +405,15 @@ export async function syncAdminNow(force = false): Promise<boolean> {
         reachable: isLiveKind(d.kind) ? true : undefined,
       };
       next.unshift(entry);
+      if (!isLiveKind(d.kind)) knownUrls.add(serverUrlKey(d.url));
       if (isLiveKind(entry.kind)) toScan.push(entry);
     }
 
+    const { servers: deduped } = await dedupeServersList(next);
     if (removedIds.length) {
       const remSet = new Set(removedIds);
       useStore.setState((st) => ({
-        servers: next,
+        servers: deduped,
         channels: st.channels.filter((c) => !remSet.has(c.serverId)),
       }));
       for (const id of removedIds) {
@@ -348,7 +422,7 @@ export async function syncAdminNow(force = false): Promise<boolean> {
         await db.del('items:' + id);
       }
     } else {
-      useStore.setState({ servers: next });
+      useStore.setState({ servers: deduped });
     }
     await saveServers();
 
@@ -433,7 +507,8 @@ export async function init() {
     db.get<Record<string, Progress>>('progress'),
     db.get<Row[]>('home-snapshot'),
   ]);
-  const servers = savedServers ?? [];
+  const dedupedInit = await dedupeServersList(savedServers ?? []);
+  const servers = dedupedInit.servers;
   const progress = prog ?? {};
   const channels: Channel[] = [];
   await Promise.all(
@@ -451,17 +526,23 @@ export async function init() {
     channels,
     ready: true,
   });
+  if (dedupedInit.changed) void saveServers();
 
-  // Phase 2: Hydrate full metadata & large VOD server libraries in the background without blocking first paint
+  // Phase 2: Hydrate metadata & VOD server libraries in progressive batches so UI populates immediately even without a prior snapshot
   const m = await db.get<[string, Meta][]>('metas');
   metas = new Map(m ?? []);
-  await Promise.all(
-    servers
-      .filter((s) => !isLiveKind(s.kind))
-      .map(async (s) => {
+  const vodServers = servers.filter((s) => !isLiveKind(s.kind) && s.enabled !== false);
+  for (let idx = 0; idx < vodServers.length; idx += 4) {
+    const batch = vodServers.slice(idx, idx + 4);
+    await Promise.all(
+      batch.map(async (s) => {
         items.set(s.id, newestFirst((await db.get<RawItem[]>('items:' + s.id)) ?? []));
       }),
-  );
+    );
+    if (!useStore.getState().rows.length && [...items.values()].some((arr) => arr.length > 0)) {
+      rebuild();
+    }
+  }
   // the PC app reads this to know whether it may share to the online Stremio addon
   let lastShare: boolean | undefined;
   const syncPrefs = () => {
@@ -565,6 +646,7 @@ export async function discover(force = false) {
   try {
     const known = await knownServers();
     const have = new Set(useStore.getState().servers.map((s) => s.id));
+    const haveUrls = new Set(useStore.getState().servers.filter((s) => !isLiveKind(s.kind)).map((s) => serverUrlKey(s.url)));
     const byUrl = new Map(known.map((k) => [k.u, k]));
     const total = known.length;
     let done = 0;
@@ -586,13 +668,14 @@ export async function discover(force = false) {
             const d = await detectServer(ctx(), h.url);
             if (d.kind === 'portal') continue; // portals are just link pages
             const entry = toServerEntry(d, 'discovered');
-            if (have.has(entry.id)) continue;
+            if (have.has(entry.id) || haveUrls.has(serverUrlKey(entry.url))) continue;
             const k = byUrl.get(h.url);
             if (k?.n && (!entry.name || /^(index|h5ai|home|welcome|directory|ftp)/i.test(entry.name) || entry.name === new URL(entry.url).host)) entry.name = k.n;
             entry.latencyMs = h.ms;
             if (!(await hasContent(entry))) continue; // a website, not a media server
             upsert(entry, { scan: false });
             have.add(entry.id);
+            haveUrls.add(serverUrlKey(entry.url));
             found++;
             useStore.setState({ discovery: { active: true, done, total, found } });
           } catch {

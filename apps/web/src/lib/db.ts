@@ -55,7 +55,8 @@ export const db = {
         const r = await fetch(hubUrl(key), { cache: 'no-store' });
         if (r.ok && (r.headers.get('content-type') ?? '').includes('json')) {
           const v = (await r.json()) as T;
-          saveLocal(key, v);
+          // On PC Hub, /store/ already persists multi-MB VOD caches on local disk; avoid duplicating 50-100 MB into IndexedDB on every cold start
+          if (!key.startsWith('items:') && key !== 'metas') saveLocal(key, v);
           return v;
         }
         if (r.status === 404) {

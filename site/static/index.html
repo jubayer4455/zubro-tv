@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>ZUBRO TV — আপনার ওয়াইফাইয়ের সব BDIX মুভি, সিরিজ ও লাইভ টিভি এক অ্যাপে</title>
-<meta name="description" content="ZUBRO TV কীভাবে কাজ করে এবং ফোন, Android TV, Smart TV ও PC-তে কীভাবে চালাবেন — বাংলাদেশের BDIX FTP ও ৬০০+ লাইভ টিভি চ্যানেল এক জায়গায়, সম্পূর্ণ ফ্রি ও বিজ্ঞাপনহীন।" />
-<meta name="theme-color" content="#06080d" />
-<meta property="og:title" content="ZUBRO TV — সব BDIX মুভি, সিরিজ ও ৬০০+ লাইভ টিভি এক অ্যাপে" />
-<meta property="og:description" content="ফ্রি, বিজ্ঞাপনহীন, অটো ISP সার্ভার স্ক্যানার ও TV শর্ট-কোড (77245) ডাউনলোডার। ফোন, TV আর PC-তে।" />
+<title>ZUBRO TV — আপনার ISP-র সব মুভি, সিরিজ আর লাইভ টিভি এক জায়গায়</title>
+<meta name="description" content="ZUBRO TV: বাংলাদেশের BDIX FTP আর লাইভ টিভি সার্ভারের সব কনটেন্ট Netflix-এর মতো এক অ্যাপে। ফ্রি, বিজ্ঞাপনহীন — ফোন, Android TV, Smart TV আর PC-তে।" />
+<meta name="theme-color" content="#05060a" />
+<meta property="og:title" content="ZUBRO TV — BDIX মুভি, সিরিজ ও লাইভ টিভি এক অ্যাপে" />
+<meta property="og:description" content="ফ্রি, বিজ্ঞাপনহীন, অটো ISP সার্ভার স্ক্যানার ও TV শর্ট-কোড ডাউনলোডার। ফোন, TV আর PC-তে।" />
 <meta property="og:image" content="/icon.svg" />
 <link rel="icon" href="/icon.svg" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -15,844 +15,686 @@
 <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;700;800&family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <style>
   :root{
-    --bg:#06080d;
-    --bg-soft:#0b0f17;
-    --surface:#0f141f;
-    --surface-2:#141b29;
-    --line:rgba(255,255,255,.08);
-    --line-strong:rgba(255,255,255,.15);
+    --bg:#05060a;
+    --bg2:#0a0d14;
+    --card:#0e121b;
+    --card2:#131926;
+    --line:#ffffff12;
+    --line2:#ffffff24;
     --green:#22c55e;
-    --green-dark:#16a34a;
-    --green-soft:rgba(34,197,94,.12);
+    --green2:#10b981;
     --amber:#f59e0b;
-    --text:#f8fafc;
-    --muted:#94a3b8;
-    --dim:#64748b;
+    --red:#f43f5e;
+    --violet:#8b5cf6;
+    --muted:#a6b0c3;
+    --dim:#6c768a;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   html{scroll-behavior:smooth;background:var(--bg)}
   body{
     background:
-      radial-gradient(900px 460px at 50% -120px,rgba(34,197,94,.13),transparent 70%),
+      radial-gradient(64% 460px at 18% 0%,#10b98122,transparent 72%),
+      radial-gradient(52% 420px at 85% 4%,#6366f11a,transparent 74%),
+      radial-gradient(50% 380px at 50% 100%,#16a34a14,transparent 70%),
       var(--bg);
-    color:var(--text);
-    font-family:'Hind Siliguri','Inter',system-ui,-apple-system,sans-serif;
-    font-size:16.5px;
-    line-height:1.7;
+    color:#fff;
+    font-family:'Hind Siliguri','Inter',system-ui,sans-serif;
+    line-height:1.65;
     overflow-x:hidden;
     -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
   }
   a{color:inherit;text-decoration:none}
-  button,input,textarea{font:inherit}
-  svg.i{width:1.15em;height:1.15em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-  h1,h2,h3,h4,.brand-title{font-family:'Baloo Da 2','Hind Siliguri',sans-serif;letter-spacing:-.01em;line-height:1.22}
-  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+  svg.i{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  h1,h2,h3,.brand b{font-family:'Baloo Da 2','Hind Siliguri',sans-serif;letter-spacing:-.01em}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 22px}
 
-  /* Optional live announcement from /admin */
-  .notice-bar{display:none;background:#072916;border-bottom:1px solid rgba(34,197,94,.28);color:#dcfce7;font-size:14.5px;padding:10px 16px;text-align:center;font-weight:500}
+  /* crisp architectural grid (zero GPU blur cost) */
+  .grid-bg{
+    position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background-image:linear-gradient(#ffffff06 1px,transparent 1px),linear-gradient(90deg,#ffffff06 1px,transparent 1px);
+    background-size:64px 64px;
+    -webkit-mask-image:radial-gradient(ellipse 80% 55% at 50% 0%,#000 25%,transparent 78%);
+    mask-image:radial-gradient(ellipse 80% 55% at 50% 0%,#000 25%,transparent 78%);
+  }
+
+  /* optional live notice banner from /admin */
+  .notice-bar{display:none;background:linear-gradient(90deg,#052e16,#064e3b,#052e16);border-bottom:1px solid #22c55e44;color:#bbf7d0;font-size:14.5px;padding:9px 16px;text-align:center;font-weight:600}
   .notice-bar.on{display:block}
-  .notice-bar b{background:var(--green);color:#031409;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;margin-right:8px}
+  .notice-bar b{background:#22c55e;color:#04150a;padding:2px 8px;border-radius:99px;font-size:12px;margin-right:8px}
 
-  /* Clean Minimal Navbar */
-  header.nav{
-    position:sticky;top:0;z-index:50;
-    background:rgba(6,8,13,.82);
-    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-    border-bottom:1px solid var(--line);
-  }
-  header.nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:20px;height:72px}
+  /* sticky glass navbar */
+  nav.top{position:sticky;top:0;z-index:50;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);background:#05060acc;border-bottom:1px solid transparent;transition:border-color .25s,background .25s}
+  nav.top.scrolled{border-color:var(--line);background:#05060aeb}
+  nav.top .wrap{display:flex;align-items:center;gap:18px;height:72px}
   .brand{display:flex;align-items:center;gap:12px}
-  .brand img{width:38px;height:38px;border-radius:10px}
-  .brand-title{font-size:23px;font-weight:800;line-height:1;display:block}
-  .brand-sub{display:block;font:700 10px/1 'Inter',sans-serif;letter-spacing:.28em;color:var(--green);margin-top:4px}
-  .nav-links{display:flex;align-items:center;gap:6px}
-  .nav-links a{padding:8px 14px;border-radius:10px;color:var(--muted);font-weight:600;font-size:15px;transition:color .18s,background .18s}
-  .nav-links a:hover{color:#fff;background:rgba(255,255,255,.05)}
-  .nav-actions{display:flex;align-items:center;gap:10px}
-  .nav-btn{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:11px;font-weight:700;font-size:14.5px;transition:.18s}
-  .nav-btn.ghost{border:1px solid var(--line-strong);color:var(--muted);background:rgba(255,255,255,.03)}
-  .nav-btn.ghost:hover{color:#fff;border-color:rgba(255,255,255,.3)}
-  .nav-btn.solid{background:var(--green);color:#031409}
-  .nav-btn.solid:hover{background:#4ade80}
+  .brand img{width:40px;height:40px;border-radius:11px;box-shadow:0 8px 24px -6px #22c55e66;transition:transform .3s}
+  .brand:hover img{transform:scale(1.06) rotate(-4deg)}
+  .brand b{font-size:24px;line-height:1}
+  .brand small{display:block;font:800 10px/1 Inter;letter-spacing:.34em;color:#fbbf24;margin-top:4px}
+  .links{display:flex;gap:4px;margin-left:auto}
+  .links a{padding:8px 13px;border-radius:10px;color:var(--muted);font-weight:600;font-size:15px;transition:color .18s,background .18s}
+  .links a:hover{color:#fff;background:#ffffff0d}
+  .nav-cta{display:flex;align-items:center;gap:8px}
+  .gh{display:inline-flex;align-items:center;gap:8px;padding:9px 15px;border-radius:12px;border:1px solid var(--line2);background:#ffffff06;font-weight:600;font-size:14.5px;transition:.2s}
+  .gh:hover{background:#fff;color:#000;border-color:#fff}
+  .gh.green{border-color:#22c55e66;background:#22c55e18;color:#86efac}
+  .gh.green:hover{background:#22c55e;color:#04150a}
 
-  /* Buttons */
-  .btn{
-    display:inline-flex;align-items:center;justify-content:center;gap:10px;
-    padding:14px 24px;border-radius:14px;border:1px solid transparent;
-    font-weight:700;font-size:16px;cursor:pointer;transition:transform .16s,background .18s,border-color .18s,box-shadow .18s;
-  }
-  .btn:active{transform:scale(.98)}
-  .btn-primary{background:var(--green);color:#031409;box-shadow:0 12px 28px -10px rgba(34,197,94,.55)}
-  .btn-primary:hover{background:#4ade80;transform:translateY(-1px)}
-  .btn-secondary{background:var(--surface);border-color:var(--line-strong);color:#fff}
-  .btn-secondary:hover{background:var(--surface-2);border-color:rgba(255,255,255,.28)}
-  .btn-sm{padding:9px 15px;font-size:14px;border-radius:10px}
+  /* buttons */
+  .btn{position:relative;display:inline-flex;align-items:center;gap:11px;padding:14px 22px;border-radius:15px;font-weight:700;font-size:16.5px;border:0;cursor:pointer;font-family:inherit;transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .22s,background .18s,border-color .18s;overflow:hidden}
+  .btn svg.i{font-size:20px}
+  .btn small{display:block;font:500 12px Inter,'Hind Siliguri';opacity:.78;margin-top:1px}
+  .btn:hover{transform:translateY(-2px)}
+  .btn:active{transform:translateY(0) scale(.98)}
+  .btn.primary{background:linear-gradient(135deg,#22c55e,#059669);color:#03120a;box-shadow:0 14px 36px -10px #22c55e88,inset 0 1px 0 #ffffff66}
+  .btn.primary:hover{box-shadow:0 18px 44px -8px #22c55eaa,inset 0 1px 0 #ffffff80}
+  .btn.light{background:#fff;color:#05060a;box-shadow:0 12px 34px -10px #ffffff55}
+  .btn.outline{background:#ffffff09;border:1.5px solid var(--line2);color:#fff}
+  .btn.outline:hover{border-color:#22c55e;background:#22c55e18;color:#86efac}
+  .btn.copied{border-color:#22c55e!important;background:#22c55e26!important;color:#86efac!important}
 
-  /* HERO — Clean, Centered, Breathable */
-  .hero{padding:64px 0 44px;text-align:center}
-  .isp-pill{
-    display:inline-flex;align-items:center;gap:9px;
-    padding:6px 16px;border-radius:99px;
-    background:var(--surface);border:1px solid var(--line-strong);
-    font-size:14px;color:#cbd5e1;font-weight:500;
-  }
-  .isp-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
-  .isp-pill b{color:#4ade80;font-weight:700}
-  .hero h1{
-    max-width:820px;margin:22px auto 0;
-    font-size:clamp(34px,5vw,56px);font-weight:800;line-height:1.18;
-  }
-  .hero h1 span{color:#4ade80}
-  .hero-lead{
-    max-width:670px;margin:18px auto 0;
-    font-size:clamp(16.5px,2vw,19px);color:var(--muted);line-height:1.7;
-  }
-  .hero-cta{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:28px}
-  .hero-meta{
-    margin-top:18px;display:inline-flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 18px;
-    font-size:14px;color:var(--dim);
-  }
-  .hero-meta span{display:inline-flex;align-items:center;gap:6px}
-  .hero-meta code{
-    font:800 14px/1 'Inter',monospace;color:#4ade80;
-    background:var(--green-soft);border:1px solid rgba(34,197,94,.3);
-    padding:4px 9px;border-radius:7px;letter-spacing:.06em;
-  }
-  .hero-meta a,.hero-meta button{
-    background:none;border:0;color:#cbd5e1;text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:14px;
-  }
-  .hero-meta a:hover,.hero-meta button:hover{color:#4ade80}
+  /* hero */
+  .hero{display:grid;grid-template-columns:1.04fr .96fr;gap:44px;align-items:center;padding:56px 0 36px}
+  .pill{display:inline-flex;align-items:center;gap:9px;padding:6px 14px 6px 8px;border-radius:99px;background:#0e1420;border:1px solid var(--line2);font-size:13.5px;color:#cbd5e1;font-weight:500}
+  .pill b{background:linear-gradient(135deg,#22c55e,#10b981);color:#04150a;font:800 12px/1 'Hind Siliguri',Inter;padding:5px 9px;border-radius:99px}
+  .dot{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 10px #22c55e}
+  h1{font-size:clamp(36px,5.4vw,62px);line-height:1.14;font-weight:800;margin-top:20px}
+  .grad{background:linear-gradient(95deg,#4ade80 0%,#34d399 35%,#fbbf24 75%,#4ade80 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+  h1 .grad{display:inline-block;padding:.14em .04em .12em;margin:-.14em -.04em -.12em;line-height:1.22}
+  .typer{display:inline-flex;align-items:center;white-space:nowrap;min-height:1.35em}
+  .caret{display:inline-block;width:3.5px;height:.82em;margin-left:5px;border-radius:2px;background:#4ade80;animation:caret 1s steps(1) infinite}
+  .typer.busy .caret{animation:none}
+  @keyframes caret{50%{opacity:0}}
+  .lead{margin-top:16px;font-size:18px;color:var(--muted);max-width:34em}
+  .btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
 
-  /* Visual Product Overview Window (Calm, Informative, Zero Clutter) */
-  .overview-frame{
-    margin-top:44px;
-    background:linear-gradient(180deg,var(--surface-2),var(--bg-soft));
-    border:1px solid var(--line-strong);
-    border-radius:24px;
-    padding:22px;
-    box-shadow:0 28px 70px -30px rgba(0,0,0,.85);
-    text-align:left;
-  }
-  .frame-top{
-    display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;
-    padding-bottom:16px;border-bottom:1px solid var(--line);
-  }
-  .frame-dots{display:flex;align-items:center;gap:7px}
-  .frame-dots i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.16);display:block}
-  .frame-dots span{margin-left:8px;font:600 13px 'Inter','Hind Siliguri',sans-serif;color:var(--muted)}
-  .frame-status{
-    display:inline-flex;align-items:center;gap:8px;
-    padding:5px 12px;border-radius:99px;background:var(--green-soft);border:1px solid rgba(34,197,94,.28);
-    color:#86efac;font-size:13px;font-weight:600;
-  }
-  .overview-cols{
-    display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:18px;
-  }
-  .ov-card{
-    background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:20px;
-    display:flex;flex-direction:column;gap:8px;
-  }
-  .ov-tag{
-    display:inline-flex;align-items:center;gap:6px;align-self:flex-start;
-    font:700 12px/1 'Inter','Hind Siliguri',sans-serif;
-    padding:5px 10px;border-radius:8px;background:rgba(255,255,255,.05);color:#cbd5e1;
-  }
-  .ov-tag.green{background:var(--green-soft);color:#4ade80}
-  .ov-tag.amber{background:rgba(245,158,11,.13);color:#fbbf24}
-  .ov-card h3{font-size:20px;margin-top:4px}
-  .ov-card p{color:var(--muted);font-size:15px;line-height:1.6}
+  /* hero quick short-code strip */
+  .quick-code{margin-top:20px;display:inline-flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;background:linear-gradient(90deg,#0f1724,#0c131d);border:1px solid #22c55e3d;font-size:14.5px;color:#d1fae5}
+  .quick-code .tag{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-weight:600}
+  .quick-code code{font:800 17px/1 Inter,monospace;color:#4ade80;letter-spacing:.08em;background:#22c55e1a;padding:5px 10px;border-radius:9px;border:1px solid #22c55e44}
+  .quick-code button,.quick-code a.qlink{font:700 13px/1 'Hind Siliguri',Inter;padding:6px 11px;border-radius:9px;border:1px solid var(--line2);background:#ffffff0c;color:#fff;cursor:pointer;transition:.18s}
+  .quick-code button:hover,.quick-code a.qlink:hover{border-color:#22c55e;background:#22c55e22;color:#86efac}
 
-  /* Section Spacing & Headers */
-  section.sec{padding:84px 0 0}
-  .sec-head{max-width:680px;margin-bottom:36px}
-  .sec-head.center{margin-left:auto;margin-right:auto;text-align:center}
-  .eyebrow{
-    display:inline-block;font:700 13px/1 'Inter','Hind Siliguri',sans-serif;
-    letter-spacing:.08em;text-transform:uppercase;color:#4ade80;
-    background:var(--green-soft);border:1px solid rgba(34,197,94,.25);
-    padding:6px 12px;border-radius:99px;margin-bottom:12px;
-  }
-  .sec-head h2{font-size:clamp(27px,3.8vw,38px);font-weight:800}
-  .sec-head p{color:var(--muted);margin-top:8px;font-size:17px}
+  .trust{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:20px;color:var(--dim);font-size:14px;font-weight:500}
+  .trust span{display:inline-flex;align-items:center;gap:6px}
+  .trust svg.i{color:#4ade80;font-size:16px}
 
-  /* SECTION 1: HOW IT WORKS (3 Clear Visual Steps) */
-  .how-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
-  .how-card{
-    background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:28px 24px;
-    position:relative;display:flex;flex-direction:column;gap:10px;
+  /* upgraded cinematic Smart TV + Phone showcase */
+  .stage{position:relative;height:440px}
+  .tv{
+    position:absolute;left:0;right:26px;top:24px;aspect-ratio:16/10;
+    border-radius:20px;background:#06080e;border:7px solid #1c2230;
+    box-shadow:0 36px 80px -24px #000,0 0 0 1px #ffffff1c,0 0 70px -28px #10b98166;
+    overflow:hidden;display:flex;flex-direction:column;
   }
-  .how-num{
-    width:42px;height:42px;border-radius:12px;
-    background:var(--green-soft);border:1px solid rgba(34,197,94,.35);
-    color:#4ade80;font:800 20px/1 'Baloo Da 2',sans-serif;
-    display:grid;place-items:center;margin-bottom:4px;
-  }
-  .how-card h3{font-size:21px}
-  .how-card p{color:var(--muted);font-size:15.5px}
-  .how-example{
-    margin-top:auto;padding-top:12px;border-top:1px solid var(--line);
-    font-size:13.5px;color:#cbd5e1;display:flex;align-items:center;gap:8px;
-  }
-  .how-example svg.i{color:#4ade80}
+  .scr{flex:1;background:linear-gradient(165deg,#0d121d,#06080d);display:flex;flex-direction:column;overflow:hidden}
+  .tv-nav{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #ffffff0d;font-size:11px;color:#94a3b8}
+  .tv-nav img{width:18px;height:18px;border-radius:5px}
+  .tv-nav b{color:#fff;font:800 12px 'Baloo Da 2',sans-serif;margin-right:4px}
+  .tv-nav span.on{color:#4ade80;background:#22c55e1c;padding:2px 8px;border-radius:99px;font-weight:700}
+  .tv-nav .spd{margin-left:auto;color:#4ade80;font:700 10.5px Inter,monospace;background:#22c55e14;border:1px solid #22c55e33;padding:2px 7px;border-radius:6px}
 
-  /* Quick Difference Banner (Why no buffering / mobile data vs WiFi) */
-  .explain-strip{
-    margin-top:20px;padding:20px 24px;border-radius:18px;
-    background:var(--bg-soft);border:1px solid var(--line);
-    display:grid;grid-template-columns:1fr 1fr;gap:20px;
+  .tv-hero{
+    margin:10px 14px 8px;padding:14px 16px;border-radius:13px;
+    background:
+      radial-gradient(180px 120px at 85% 30%,#f59e0b44,transparent 70%),
+      radial-gradient(220px 140px at 70% 80%,#e11d4840,transparent 70%),
+      linear-gradient(125deg,#064e3b 0%,#0f172a 58%,#1e1b4b 100%);
+    border:1px solid #ffffff1a;position:relative;overflow:hidden;
   }
-  .explain-item{display:flex;gap:14px;align-items:flex-start}
-  .explain-ico{
-    width:40px;height:40px;border-radius:11px;background:rgba(255,255,255,.05);
-    display:grid;place-items:center;color:#4ade80;flex:none;margin-top:2px;
-  }
-  .explain-item b{display:block;font-size:16px;color:#fff;margin-bottom:2px}
-  .explain-item span{font-size:14.5px;color:var(--muted);display:block;line-height:1.55}
+  .tv-badges{display:flex;gap:5px;font:800 9.5px/1 Inter,sans-serif}
+  .tv-badges i{font-style:normal;padding:3px 6px;border-radius:5px;background:#00000066;color:#fde68a;border:1px solid #ffffff1f}
+  .tv-badges i.live-b{background:#e11d48;color:#fff;border-color:#fb7185}
+  .tv-hero h4{font:800 16px/1.2 'Baloo Da 2',sans-serif;margin-top:7px;color:#fff}
+  .tv-hero p{font-size:10.5px;color:#cbd5e1;margin-top:2px;max-width:72%}
+  .tv-actions{display:flex;gap:6px;margin-top:9px}
+  .tv-actions span{font:700 10px/1 'Hind Siliguri',Inter;padding:5px 10px;border-radius:7px;background:#22c55e;color:#04150a}
+  .tv-actions span.sec{background:#ffffff17;color:#fff}
 
-  /* SECTION 2: INTERACTIVE DEVICE SETUP GUIDE (All downloads & step-by-step guides in ONE clean tabbed hub!) */
-  .device-hub{
-    background:var(--surface);border:1px solid var(--line-strong);border-radius:26px;padding:24px;
-  }
-  .device-tabs{
-    display:grid;grid-template-columns:repeat(5,1fr);gap:8px;
-    background:var(--bg);padding:8px;border-radius:18px;border:1px solid var(--line);
-  }
-  .dtab{
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
-    padding:12px 10px;border-radius:13px;border:1px solid transparent;
-    background:transparent;color:var(--muted);cursor:pointer;transition:.18s;text-align:center;
-    position:relative;
-  }
-  .dtab:hover{color:#fff;background:rgba(255,255,255,.04)}
-  .dtab.active{background:var(--surface-2);color:#fff;border-color:rgba(34,197,94,.45);box-shadow:0 8px 20px -10px rgba(0,0,0,.7)}
-  .dtab b{font-size:15px;font-weight:700;line-height:1.25}
-  .dtab small{font-size:12px;color:var(--dim)}
-  .dtab.active small{color:#86efac}
-  .dtab .you-badge{
-    display:none;position:absolute;top:-8px;right:8px;
-    background:var(--green);color:#031409;font:800 10px/1 'Hind Siliguri','Inter',sans-serif;
-    padding:3px 7px;border-radius:99px;
-  }
-  .dtab.recommended .you-badge{display:inline-block}
+  .shelf-lbl{padding:0 14px 4px;font:700 10px/1 'Hind Siliguri',Inter;color:#94a3b8;display:flex;justify-content:space-between}
+  .row{display:flex;gap:8px;padding:0 14px 8px;overflow:hidden}
+  .row .track{display:flex;gap:8px;will-change:transform;animation:marq 24s linear infinite}
+  .row.r2 .track{animation-duration:30s;animation-direction:reverse}
+  .paused .track{animation-play-state:paused!important}
+  .row b{flex:none;width:58px;height:78px;border-radius:8px;overflow:hidden;border:1px solid #ffffff17;box-shadow:0 6px 14px -4px #000a}
+  .row b svg{display:block;width:100%;height:100%}
+  @keyframes marq{to{transform:translate3d(-50%,0,0)}}
 
-  .dpane{display:none;padding:28px 8px 8px}
-  .dpane.active{display:grid;grid-template-columns:1.1fr .9fr;gap:28px;align-items:start}
-  .dpane-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  .dpane h3{font-size:26px}
-  .code-badge{
-    display:inline-flex;align-items:center;gap:6px;
-    padding:5px 11px;border-radius:9px;background:var(--green-soft);border:1px solid rgba(34,197,94,.35);
-    color:#4ade80;font:700 13.5px/1 'Inter','Hind Siliguri',sans-serif;
+  .phone{
+    position:absolute;right:0;bottom:8px;width:154px;height:296px;border-radius:26px;
+    background:#06080d;border:6px solid #22293a;
+    box-shadow:0 28px 64px -14px #000,0 0 0 1px #ffffff1f;
+    overflow:hidden;display:flex;flex-direction:column;z-index:2;
   }
-  .dpane-sub{color:var(--muted);margin-top:6px;font-size:16px}
-  .step-list{list-style:none;margin-top:18px;display:grid;gap:12px}
-  .step-list li{
-    display:flex;gap:13px;align-items:flex-start;
-    background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:13px 16px;
-    font-size:15.5px;color:#cbd5e1;
-  }
-  .step-list li i{
-    font-style:normal;width:26px;height:26px;border-radius:50%;
-    background:var(--green-soft);color:#4ade80;font:800 13.5px/1 'Inter',sans-serif;
-    display:grid;place-items:center;flex:none;margin-top:2px;
-  }
-  .step-list li b{color:#fff}
-  .dpane-side{
-    background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:24px;
-    display:flex;flex-direction:column;gap:14px;
-  }
-  .dpane-side h4{font-size:19px}
-  .dpane-side p{font-size:14.5px;color:var(--muted);line-height:1.6}
-  .big-shortcode{
-    display:flex;align-items:center;justify-content:space-between;gap:12px;
-    padding:14px 18px;border-radius:14px;background:var(--surface);border:1.5px solid rgba(34,197,94,.4);
-  }
-  .big-shortcode code{font:800 30px/1 'Inter',monospace;letter-spacing:.14em;color:#4ade80}
+  .phone .p-top{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid #ffffff0f;font:700 10px 'Baloo Da 2',Inter}
+  .phone .p-top img{width:15px;height:15px;border-radius:4px}
+  .phone .p-scan{margin:8px;padding:8px 9px;border-radius:10px;background:#22c55e17;border:1px solid #22c55e44;font-size:9.5px;color:#86efac;line-height:1.35}
+  .phone .p-scan b{display:block;color:#fff;font-size:10.5px}
+  .phone .row{padding:0 8px 6px;gap:6px}
+  .phone .row b{width:42px;height:58px;border-radius:6px}
 
-  /* Compact Quick Short-Code & All-Files Bar underneath Device Hub */
-  .quick-dl-bar{
-    margin-top:18px;padding:18px 22px;border-radius:20px;
-    background:var(--bg-soft);border:1px solid var(--line);
-    display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;
-  }
-  .code-form{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-  .code-form input{
-    width:136px;background:var(--bg);border:1.5px solid var(--line-strong);border-radius:11px;
-    padding:10px 13px;color:#4ade80;font:800 18px/1 'Inter',monospace;letter-spacing:.12em;outline:none;
-  }
-  .code-form input:focus{border-color:var(--green)}
-  .all-files{display:flex;flex-wrap:wrap;gap:8px}
-  .file-chip{
-    display:inline-flex;align-items:center;gap:6px;
-    padding:8px 13px;border-radius:10px;background:var(--surface);border:1px solid var(--line);
-    font-size:13.5px;font-weight:600;color:#cbd5e1;transition:.16s;
-  }
-  .file-chip:hover{border-color:var(--green);color:#fff}
-  .file-chip code{color:#4ade80;font:700 12.5px 'Inter',monospace}
+  .live-chip{position:absolute;left:12px;top:4px;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:13px;background:#0e131eee;border:1px solid var(--line2);font-weight:700;font-size:13.5px;box-shadow:0 16px 36px -10px #000;z-index:3}
+  .live-chip i{width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red)}
+  .chip-srv{position:absolute;left:18px;bottom:6px;display:inline-flex;align-items:center;gap:9px;padding:9px 15px;border-radius:13px;background:#0e131eee;border:1px solid #22c55e44;font-size:13.5px;box-shadow:0 16px 36px -10px #000;z-index:3}
+  .chip-srv svg.i{color:#4ade80;font-size:18px}
+  .chip-srv b{color:#4ade80}
 
-  /* SECTION 3: CLEAN FEATURE GRID (4 Focused Cards + Compact Stremio Row) */
-  .feat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
-  .feat-card{
-    background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:24px;
-    display:flex;gap:16px;align-items:flex-start;
-  }
-  .feat-ico{
-    width:46px;height:46px;border-radius:13px;background:var(--green-soft);border:1px solid rgba(34,197,94,.25);
-    color:#4ade80;display:grid;place-items:center;font-size:21px;flex:none;
-  }
-  .feat-card h3{font-size:20px;margin-bottom:4px}
-  .feat-card p{color:var(--muted);font-size:15.5px}
+  /* stats bar */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:28px 0 6px}
+  .stat{padding:20px;border-radius:20px;background:linear-gradient(180deg,#121723,#0c1018);border:1px solid var(--line);text-align:center}
+  .stat b{display:block;font:800 clamp(28px,4vw,42px)/1.12 'Baloo Da 2',Inter;color:#fff}
+  .stat span{color:var(--muted);font-size:14.5px;font-weight:500}
 
-  .stremio-bar{
-    margin-top:18px;padding:22px 26px;border-radius:20px;
-    background:linear-gradient(135deg,#131126,var(--surface));
-    border:1px solid rgba(139,92,246,.32);
-    display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px;
-  }
-  .stremio-info{max-width:600px}
-  .stremio-info h3{font-size:20px;display:flex;align-items:center;gap:9px}
-  .stremio-info h3 span{font:700 11.5px/1 'Inter',sans-serif;background:rgba(139,92,246,.22);color:#c4b5fd;padding:4px 9px;border-radius:99px}
-  .stremio-info p{color:var(--muted);font-size:15px;margin-top:4px}
-  .stremio-actions{display:flex;flex-wrap:wrap;gap:10px}
+  /* sections — content-visibility keeps scrolling silky smooth */
+  section.s{padding:76px 0 8px;content-visibility:auto;contain-intrinsic-size:1px 580px}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font:700 14px/1 'Hind Siliguri',Inter;letter-spacing:.04em;color:#4ade80;text-transform:uppercase}
+  .eyebrow::before{content:"";width:20px;height:2px;background:currentColor;border-radius:2px}
+  h2{font-size:clamp(28px,4vw,42px);line-height:1.2;margin:10px 0 8px}
+  .sub{color:var(--muted);font-size:17.5px;max-width:42em}
 
-  /* SECTION 4: FAQ (Clear Everyday Questions & Answers) */
-  .faq-list{display:grid;gap:10px;max-width:860px;margin:0 auto}
-  details.faq-item{
-    background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:0 22px;
-    transition:border-color .18s;
+  /* Android TV Short-Code Spotlight Box */
+  .tvcode-box{
+    margin-top:28px;padding:28px;border-radius:26px;
+    background:
+      radial-gradient(420px 220px at 0% 0%,#22c55e22,transparent 70%),
+      radial-gradient(380px 220px at 100% 100%,#3b82f61c,transparent 70%),
+      linear-gradient(180deg,var(--card2),var(--card));
+    border:1px solid #22c55e4d;
+    display:grid;grid-template-columns:1.15fr .85fr;gap:26px;align-items:center;
+    box-shadow:0 26px 70px -34px #22c55e66;
   }
-  details.faq-item[open]{border-color:rgba(34,197,94,.4)}
-  details.faq-item summary{
-    list-style:none;cursor:pointer;padding:18px 0;font-weight:700;font-size:17px;
-    display:flex;align-items:center;justify-content:space-between;gap:16px;
-  }
-  details.faq-item summary::-webkit-details-marker{display:none}
-  details.faq-item summary svg.i{color:#4ade80;transition:transform .22s}
-  details.faq-item[open] summary svg.i{transform:rotate(45deg)}
-  details.faq-item .ans{padding-bottom:18px;color:var(--muted);font-size:15.5px;line-height:1.7}
-  details.faq-item .ans b{color:#fff}
+  .code-hero{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:16px 0}
+  .big-code{font:800 clamp(30px,4.5vw,44px)/1 Inter,monospace;letter-spacing:.14em;color:#4ade80;background:#05070c;border:1.5px solid #22c55e66;padding:12px 20px;border-radius:16px;box-shadow:inset 0 0 24px #22c55e14}
+  .short-url-pill{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:13px;background:#06080e;border:1px solid var(--line2);font:600 14px Inter,monospace;color:#93c5fd}
+  .code-form-card{background:#080b11;border:1px solid var(--line2);border-radius:20px;padding:22px}
+  .code-form-card h3{font-size:20px;margin-bottom:6px}
+  .code-row{display:flex;gap:8px;margin-top:12px}
+  .code-row input{flex:1;min-width:0;background:#0f1420;border:1.5px solid var(--line2);border-radius:13px;padding:12px 14px;color:#4ade80;font:800 22px/1 Inter,monospace;letter-spacing:.14em;outline:none}
+  .code-row input:focus{border-color:#22c55e}
+  .code-row input::placeholder{color:#ffffff28;font-weight:700}
+  .code-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+  .code-chips button{font:600 12.5px Inter,'Hind Siliguri';padding:6px 10px;border-radius:9px;border:1px solid var(--line2);background:#ffffff08;color:var(--muted);cursor:pointer;transition:.15s}
+  .code-chips button:hover{border-color:#22c55e;color:#fff;background:#22c55e1f}
 
-  /* SECTION 5: REVIEWS */
-  .rv-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}
-  .score-box{display:flex;align-items:center;gap:14px;padding:12px 18px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
-  .score-box b{font:800 36px/1 'Baloo Da 2','Inter',sans-serif}
-  .score-stars{color:#facc15;letter-spacing:2px;font-size:17px}
-  .rgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-  .rcard{padding:20px;border-radius:18px;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;justify-content:space-between;gap:14px}
-  .rcard .st{color:#facc15;letter-spacing:2px;font-size:15px}
-  .rcard p{color:#e2e8f0;font-size:15px;margin-top:8px}
-  .rcard .who{display:flex;align-items:center;gap:10px}
-  .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;flex:none;font-size:15px}
-  .rcard .who b{display:block;font-size:14.5px;line-height:1.2}
-  .rcard .who small{color:var(--dim);font-size:12.5px}
-  .rempty{text-align:center;padding:34px 20px;border-radius:18px;background:var(--surface);border:1px dashed var(--line-strong);color:var(--muted)}
+  /* feature cards */
+  .feats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:30px}
+  .card{position:relative;background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:22px;padding:24px;transition:transform .22s cubic-bezier(.2,.8,.2,1),border-color .22s;overflow:hidden}
+  .card::before{content:"";position:absolute;inset:0;background:radial-gradient(340px circle at var(--mx,50%) var(--my,0%),#22c55e18,transparent 48%);opacity:0;transition:opacity .25s;pointer-events:none}
+  .card:hover{transform:translateY(-4px);border-color:#22c55e55}
+  .card:hover::before{opacity:1}
+  .card h3{font-size:20.5px;margin:14px 0 5px}
+  .card p{color:var(--muted);font-size:15.5px}
+  .ico{width:50px;height:50px;border-radius:14px;display:grid;place-items:center;font-size:24px;color:#fff;box-shadow:inset 0 1px 0 #ffffff40;flex:none}
+  .g1{background:linear-gradient(135deg,#22c55e,#15803d)}.g2{background:linear-gradient(135deg,#f43f5e,#be123c)}.g3{background:linear-gradient(135deg,#f59e0b,#c2410c)}
+  .g4{background:linear-gradient(135deg,#8b5cf6,#6d28d9)}.g5{background:linear-gradient(135deg,#06b6d4,#0e7490)}.g6{background:linear-gradient(135deg,#ec4899,#a21caf)}
 
-  /* Footer */
-  footer.foot{
-    margin:80px 0 36px;padding-top:26px;border-top:1px solid var(--line);
-    display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;
-    color:var(--dim);font-size:14px;
-  }
-  .foot-links{display:flex;flex-wrap:wrap;gap:18px}
-  .foot-links a:hover{color:#fff}
+  /* steps */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:34px;counter-reset:st}
+  .step{position:relative;padding:28px 24px 24px;border-radius:22px;background:var(--card);border:1px solid var(--line)}
+  .step::before{counter-increment:st;content:counter(st,bengali);position:absolute;top:-19px;left:22px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#05060a;border:2px solid #22c55e;color:#4ade80;font:800 19px/1 'Baloo Da 2'}
+  .step h3{font-size:20px;margin-bottom:4px}
+  .step p{color:var(--muted);font-size:15.5px}
 
-  /* Review Modal & Toast */
-  .modal{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.78);backdrop-filter:blur(6px)}
-  .modal.open{display:flex}
-  .sheet{width:100%;max-width:500px;max-height:92vh;overflow:auto;background:#101521;border:1px solid var(--line-strong);border-radius:22px;padding:26px;position:relative}
-  .sheet h3{font-size:24px}
-  .x{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line-strong);background:rgba(255,255,255,.06);color:#fff;font-size:20px;cursor:pointer}
-  .fld{margin-top:14px}
-  .fld label{display:block;font-weight:600;font-size:14.5px;margin-bottom:5px}
-  .fld input,.fld textarea{width:100%;color:#fff;background:var(--bg);border:1.5px solid var(--line-strong);border-radius:12px;padding:11px 14px;outline:none}
-  .fld input:focus,.fld textarea:focus{border-color:var(--green)}
-  .fld textarea{min-height:96px;resize:vertical}
+  /* downloads */
+  .dl{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:30px}
+  .dl .card{display:flex;flex-direction:column;gap:14px}
+  .dl .card .btn{justify-content:center;margin-top:auto}
+  .dl .head{display:flex;align-items:center;gap:13px}
+  .dl .head h3{margin:0}
+  .dl .head small{display:block;color:var(--dim);font-size:13.5px;margin-top:-2px}
+  .dl .card.rec{border-color:#22c55e88;box-shadow:0 0 0 1px #22c55e33,0 24px 60px -34px #22c55e88}
+  .rec-tag{display:none;position:absolute;top:16px;right:16px;font:800 11px/1 'Hind Siliguri',Inter;padding:5px 10px;border-radius:99px;background:#22c55e;color:#04150a}
+  .card.rec .rec-tag{display:block}
+  .dl-code-tag{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;padding:4px 10px;border-radius:8px;background:#22c55e14;border:1px solid #22c55e38;color:#86efac;font:700 12.5px Inter,'Hind Siliguri'}
+  ol{padding-left:21px;color:var(--muted);font-size:15.5px}
+  ol li{margin:5px 0}
+  ol li::marker{color:#4ade80;font-weight:700}
+  ol b{color:#fff}
+
+  /* stremio */
+  .stremio{margin-top:30px;display:grid;grid-template-columns:1.25fr .75fr;gap:16px;align-items:start}
+  .addon{padding:30px;border-radius:26px;background:radial-gradient(320px 220px at 100% 0%,#8b5cf62e,transparent 70%),linear-gradient(145deg,#17112b,var(--card) 60%);border:1px solid #8b5cf655;position:relative;overflow:hidden}
+  .addon h3{font-size:25px;display:flex;align-items:center;gap:12px}
+  .addon p{color:var(--muted);margin-top:8px;font-size:16px;max-width:36em}
+  .urlbox{margin-top:18px;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:#05060ab3;border:1px solid var(--line2);font:500 13.5px/1.4 ui-monospace,Menlo,monospace;color:#c4b5fd;word-break:break-all}
+  .urlbox svg.i{font-size:18px;color:var(--dim)}
+  .addon .btns{margin-top:18px}
+  .side{display:flex;flex-direction:column;gap:14px}
+  .side .card{padding:18px 20px}
+  .side h3{font-size:18px;margin:0 0 6px;display:flex;align-items:center;gap:9px}
+  .side h3 svg.i{color:#a78bfa}
+
+  /* faq */
+  .faq{margin-top:26px;display:grid;gap:11px;max-width:840px}
+  details{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:0 22px;transition:border-color .22s}
+  details[open]{border-color:#22c55e55}
+  summary{list-style:none;cursor:pointer;padding:18px 0;font-weight:600;font-size:17px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+  summary::-webkit-details-marker{display:none}
+  summary svg.i{transition:transform .25s;color:#4ade80;font-size:20px}
+  details[open] summary svg.i{transform:rotate(45deg)}
+  details p{color:var(--muted);padding-bottom:18px;font-size:15.5px}
+
+  /* cta + footer */
+  .cta{margin:80px 0 0;padding:48px 28px;border-radius:28px;text-align:center;background:radial-gradient(560px 200px at 50% 0,#22c55e29,transparent),linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line)}
+  .cta img{width:70px;height:70px;border-radius:18px;box-shadow:0 14px 36px -8px #22c55e66}
+  .cta h2{margin-top:14px}
+  .cta .btns{justify-content:center}
+  .note{margin-top:24px;display:flex;gap:12px;background:#f59e0b10;border:1px solid #f59e0b36;border-radius:18px;padding:15px 18px;color:#fde68a;font-size:14.5px}
+  .note svg.i{font-size:22px;color:var(--amber);margin-top:2px}
+  footer{margin:46px 0 32px;padding-top:22px;border-top:1px solid var(--line);color:var(--dim);font-size:14px;display:flex;flex-wrap:wrap;gap:10px 22px;justify-content:space-between;align-items:center}
+  footer a:hover{color:#fff}
+  .heart{color:var(--red)}
+
+  /* reviews */
+  .rv-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px}
+  .score{display:flex;align-items:center;gap:16px;padding:14px 20px;border-radius:20px;background:var(--card);border:1px solid var(--line)}
+  .score b{font:800 44px/1 'Baloo Da 2',Inter}
+  .score .st{color:#facc15;font-size:20px;letter-spacing:2px}
+  .score small{display:block;color:var(--muted);font-size:14px}
+  .marquee{position:relative;overflow:hidden;margin-top:26px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+  .mrow{display:flex;gap:16px;width:max-content;will-change:transform;animation:slide var(--dur,40s) linear infinite;padding:8px 0}
+  .mrow.rev{animation-direction:reverse}
+  .marquee:hover .mrow,.marquee.paused .mrow{animation-play-state:paused}
+  @keyframes slide{to{transform:translate3d(-50%,0,0)}}
+  .rcard{width:330px;flex:none;padding:20px 22px;border-radius:20px;background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);transition:transform .22s,border-color .22s}
+  .rcard:hover{transform:translateY(-3px);border-color:#facc1555}
+  .rcard .st{color:#facc15;letter-spacing:2px}
+  .rcard p{color:#ffffffdf;font-size:15.5px;margin:10px 0 14px;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+  .rcard .who{display:flex;align-items:center;gap:11px}
+  .av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:700 17px 'Hind Siliguri';color:#fff;flex:none}
+  .rcard .who b{display:block;font-size:15px;line-height:1.2}
+  .rcard .who small{color:var(--dim);font-size:13px}
+  .rgrid{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;margin-top:26px}
+  .rempty{margin-top:26px;text-align:center;padding:38px 20px;border-radius:22px;border:1px dashed var(--line2);color:var(--muted)}
+  .rempty .big{font-size:42px;display:inline-block}
+
+  /* review modal */
+  .modal{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;padding:18px;background:#000c;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .modal.open{display:flex;animation:fadeIn .2s}
+  @keyframes fadeIn{from{opacity:0}}
+  .sheet{width:100%;max-width:520px;max-height:92vh;overflow:auto;background:#10141f;border:1px solid var(--line2);border-radius:24px;padding:26px;position:relative;animation:pop .28s cubic-bezier(.2,1.2,.4,1)}
+  @keyframes pop{from{transform:translateY(22px) scale(.97);opacity:0}}
+  .sheet h3{font-size:25px}
+  .x{position:absolute;top:14px;right:14px;width:38px;height:38px;border-radius:50%;border:1px solid var(--line2);background:#ffffff0d;color:#fff;font-size:20px;cursor:pointer}
+  .fld{margin-top:15px}
+  .fld label{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
+  .fld input,.fld textarea{width:100%;font:inherit;font-size:16px;color:#fff;background:#080a10;border:1.5px solid var(--line2);border-radius:13px;padding:12px 14px;outline:none;transition:border-color .2s}
+  .fld input:focus,.fld textarea:focus{border-color:#22c55e}
+  .fld textarea{min-height:106px;resize:vertical}
   .stars{display:flex;gap:6px}
-  .stars button{font-size:32px;line-height:1;background:none;border:0;cursor:pointer;color:rgba(255,255,255,.2)}
+  .stars button{font-size:34px;line-height:1;background:none;border:0;cursor:pointer;color:#ffffff2e;transition:transform .15s,color .15s}
   .stars button.on{color:#facc15}
+  .stars button:hover{transform:scale(1.15)}
   .seg{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
-  .seg button{font-size:14px;color:var(--muted);background:rgba(255,255,255,.05);border:1px solid var(--line-strong);padding:6px 12px;border-radius:9px;cursor:pointer}
-  .seg button.on{background:var(--green-soft);border-color:var(--green);color:#bbf7d0}
-  .hint{color:var(--dim);font-size:13px;margin-top:5px}
-  .ferr{color:#fda4af;font-size:14px;margin-top:10px;min-height:1em}
+  .seg button{font:inherit;font-size:14.5px;color:var(--muted);background:#ffffff0a;border:1px solid var(--line2);padding:6px 12px;border-radius:10px;cursor:pointer}
+  .seg button.on{background:#22c55e22;border-color:#22c55e;color:#bbf7d0}
+  .hint{color:var(--dim);font-size:13.5px;margin-top:6px}
+  .ferr{color:#fda4af;font-size:14.5px;margin-top:12px;min-height:1em}
   .hp{position:absolute;left:-9999px;opacity:0}
-  .done{text-align:center;padding:18px 0}
-  .done .ok{width:68px;height:68px;margin:0 auto 12px;border-radius:50%;background:var(--green);display:grid;place-items:center;font-size:34px;color:#031409}
+  .done{text-align:center;padding:20px 0}
+  .done .ok{width:78px;height:78px;margin:0 auto 14px;border-radius:50%;background:#22c55e;display:grid;place-items:center;font-size:40px;color:#04150a}
 
-  .toast{
-    position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;
-    padding:11px 18px;border-radius:12px;background:#fff;color:#06080d;font-weight:700;font-size:14.5px;
-    box-shadow:0 18px 40px -8px #000;transition:.24s;z-index:99;display:flex;align-items:center;gap:8px;pointer-events:none;
-  }
+  /* toast */
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,24px);opacity:0;padding:12px 20px;border-radius:14px;background:#fff;color:#05060a;font-weight:700;box-shadow:0 20px 50px -10px #000;transition:.28s;z-index:99;display:flex;align-items:center;gap:8px;pointer-events:none}
   .toast.show{transform:translate(-50%,0);opacity:1}
-  .toast svg.i{color:#16a34a}
+  .toast svg.i{color:#16a34a;font-size:20px}
 
-  @media (max-width:920px){
-    .nav-links{display:none}
-    .overview-cols,.how-grid,.explain-strip,.feat-grid,.rgrid{grid-template-columns:1fr}
-    .device-tabs{grid-template-columns:repeat(2,1fr)}
-    .dpane.active{grid-template-columns:1fr}
+  /* scroll reveal (lightweight GPU transform + opacity) */
+  .rv{opacity:0;transform:translate3d(0,20px,0);transition:opacity .55s cubic-bezier(.2,.7,.2,1),transform .55s cubic-bezier(.2,.7,.2,1)}
+  .rv.in{opacity:1;transform:none}
+  .no-js .rv{opacity:1;transform:none}
+
+  @media (max-width:940px){
+    .links{display:none}
+    .nav-cta{margin-left:auto}
+    .hero{grid-template-columns:1fr;text-align:center;padding-top:34px;gap:34px}
+    .lead{margin-left:auto;margin-right:auto}
+    .btns,.trust,.quick-code{justify-content:center}
+    .stage{height:320px;max-width:500px;margin:0 auto;width:100%}
+    .tv{left:4px;right:38px;top:24px}
+    .phone{width:118px;height:230px;right:0}
+    .tvcode-box,.stremio{grid-template-columns:1fr}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .feats,.steps,.dl{grid-template-columns:1fr}
+    .steps{gap:30px}
   }
-  @media (max-width:540px){
-    .wrap{padding:0 16px}
-    .hero{padding:42px 0 28px}
-    .hero-cta .btn{width:100%}
-    .device-hub{padding:16px}
-    .device-tabs{grid-template-columns:1fr 1fr}
-    .nav-btn.ghost{display:none}
+  @media (max-width:520px){
+    .gh span{display:none}
+    .btns .btn{width:100%;justify-content:center}
+    .chip-srv{display:none}
+    .tv-hero p{display:none}
   }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
 </style>
 </head>
-<body>
+<body class="no-js">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12M6 11l6 6 6-6M4 21h16"/></symbol>
-  <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none"/></symbol>
-  <symbol id="i-tv" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M8 2l4 4 4-4"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></symbol>
   <symbol id="i-pc" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
-  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></symbol>
+  <symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 19h20"/></symbol>
+  <symbol id="i-tv" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M8 2l4 4 4-4"/></symbol>
   <symbol id="i-radar" viewBox="0 0 24 24"><path d="M5 12.5a7 7 0 0 1 14 0M8.5 12.5a3.5 3.5 0 0 1 7 0"/><circle cx="12" cy="13" r="1.3"/><path d="M2 12.5a10 10 0 0 1 20 0"/></symbol>
-  <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6-4.9-4.6 6.6-.8z"/></symbol>
+  <symbol id="i-live" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-14 5.3M4 12A8 8 0 0 1 18 6.7"/><path d="M18 2.5v4.5h-4.5M6 21.5V17h4.5"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6-4.9-4.6 6.6-.8z"/></symbol>
-  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></symbol>
+  <symbol id="i-puzzle" viewBox="0 0 24 24"><path d="M10 3h4v3a2 2 0 1 0 4 0V3h3v7h-3a2 2 0 1 0 0 4h3v7h-7v-3a2 2 0 1 0-4 0v3H3v-7h3a2 2 0 1 0 0-4H3V3z"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-5M12 8h.01"/></symbol>
   <symbol id="i-git" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
 </svg>
 
+<div class="grid-bg"></div>
 <div class="notice-bar" id="liveNotice"><b>নোটিশ</b><span id="liveNoticeTxt"></span></div>
 
-<!-- Clean 4-item Navbar -->
-<header class="nav">
+<nav class="top" id="top">
   <div class="wrap">
-    <a class="brand" href="#">
-      <img src="/icon.svg" alt="ZUBRO TV" />
-      <div><span class="brand-title">জুব্রো টিভি</span><span class="brand-sub">ZUBRO TV</span></div>
-    </a>
-    <nav class="nav-links">
-      <a href="#how">কীভাবে কাজ করে</a>
-      <a href="#setup">ডিভাইস অনুযায়ী ইনস্টল</a>
-      <a href="#features">সুবিধাসমূহ</a>
-      <a href="#faq">সচরাচর প্রশ্ন</a>
-    </nav>
-    <div class="nav-actions">
-      <a class="nav-btn ghost" href="/d"><svg class="i"><use href="#i-tv"/></svg>TV কোড: <b id="navCode" style="color:#4ade80">77245</b></a>
-      <a class="nav-btn solid" href="/app/"><svg class="i"><use href="#i-play"/></svg>ওয়েব অ্যাপ</a>
+    <a class="brand" href="#"><img src="/icon.svg" alt="ZUBRO TV" /><div><b>জুব্রো টিভি</b><small>ZUBRO TV</small></div></a>
+    <div class="links">
+      <a href="#features">ফিচার</a>
+      <a href="#tvcode">TV শর্ট-কোড</a>
+      <a href="#download">ডাউনলোড</a>
+      <a href="#stremio">Stremio</a>
+      <a href="#reviews">রিভিউ</a>
+      <a href="#faq">প্রশ্ন</a>
+    </div>
+    <div class="nav-cta">
+      <a class="gh green" href="/d"><svg class="i"><use href="#i-tv"/></svg><span>কোড: <b id="navCode">77245</b></span></a>
+      <a class="gh" href="https://github.com/jubayer4455/zubro-tv" target="_blank" rel="noopener"><svg class="i"><use href="#i-git"/></svg><span>GitHub</span></a>
     </div>
   </div>
-</header>
+</nav>
 
 <main class="wrap">
-  <!-- HERO: Simple, Clear, Zero Clutter -->
   <section class="hero">
-    <div class="isp-pill">
-      <span class="isp-dot"></span>
-      <span id="isp-text">১০০% ফ্রি ও বিজ্ঞাপনহীন · আপনার ISP চেক করা হচ্ছে…</span>
-    </div>
+    <div>
+      <span class="pill rv"><b>ফ্রি</b><i class="dot"></i>বিজ্ঞাপনহীন · অটো BDIX স্ক্যানার · Live TV</span>
+      <h1 class="rv">আপনার ISP-র সব<br /><span class="typer"><span class="grad" id="typed">মুভি ও সিরিজ</span><i class="caret"></i></span><br />এখন <span class="grad">ZUBRO TV-তে</span></h1>
+      <p class="lead rv">বাংলাদেশের BDIX FTP মুভি সার্ভার আর লাইভ টিভি চ্যানেলগুলো অ্যাপ নিজেই খুঁজে নেয় — তারপর Netflix-এর মতো সাজিয়ে দেখায় ফোন, Android TV, Smart TV আর PC-তে।</p>
 
-    <h1>আপনার ওয়াইফাইয়ের সব BDIX মুভি ও লাইভ টিভি, <span>এখন এক অ্যাপেই</span></h1>
-
-    <p class="hero-lead">
-      আলাদা আলাদা FTP আইপি বা লিংক খোঁজার ঝামেলা নেই। <b>ZUBRO TV</b> আপনার ব্রডব্যান্ড লাইনে চালু থাকা মুভি সার্ভার আর <b>৬০০+ বাংলাদেশি, ইন্ডিয়ান ও স্পোর্টস লাইভ টিভি</b> চ্যানেল নিজেই খুঁজে Netflix-এর মতো সাজিয়ে দেয়।
-    </p>
-
-    <div class="hero-cta">
-      <a class="btn btn-primary" href="#setup" id="heroMainDl">
-        <svg class="i"><use href="#i-down"/></svg>
-        <span id="heroMainDlTxt">আপনার ডিভাইসে নামান</span>
-      </a>
-      <a class="btn btn-secondary" href="/app/">
-        <svg class="i"><use href="#i-play"/></svg>
-        <span>ব্রাউজারেই লাইভ টিভি চালান</span>
-      </a>
-    </div>
-
-    <div class="hero-meta">
-      <span>📺 Android TV শর্ট-কোড: <code id="heroCode">77245</code></span>
-      <button type="button" id="copyCodeBtn">লিংক কপি করুন</button>
-      <span>·</span>
-      <a href="/d">টিভির কী-প্যাড পেজ খুলুন →</a>
-    </div>
-
-    <!-- Calm, Crystal-Clear Product Summary Card (explains what's inside at one glance) -->
-    <div class="overview-frame">
-      <div class="frame-top">
-        <div class="frame-dots"><i></i><i></i><i></i><span>ZUBRO TV অ্যাপের ভেতরে যা যা থাকছে</span></div>
-        <div class="frame-status"><svg class="i"><use href="#i-check"/></svg> কোনো অ্যাকাউন্ট বা লগইন লাগে না</div>
+      <div class="btns rv">
+        <a class="btn primary" href="/download/ZubroTV-Android.apk"><svg class="i"><use href="#i-down"/></svg><span>Android ও TV অ্যাপ নামান<small>ফোন · Android TV · Mi Box</small></span></a>
+        <a class="btn outline" href="/app/"><svg class="i"><use href="#i-tv"/></svg><span>ওয়েব অ্যাপ খুলুন<small>ব্রাউজারেই চালান</small></span></a>
       </div>
-      <div class="overview-cols">
-        <div class="ov-card">
-          <span class="ov-tag green">১ · লোকাল BDIX মুভি ও সিরিজ</span>
-          <h3>বাফারিং ছাড়া ফুল-স্পিড সিনেমা</h3>
-          <p>আপনার ব্রডব্যান্ড ISP যেসব BDIX FTP সার্ভার সাপোর্ট করে, অ্যাপ সেগুলো অটোমেটিক স্ক্যান করে পোস্টার, রেটিং ও বাংলা সাবটাইটেলসহ সাজিয়ে দেয়।</p>
-        </div>
-        <div class="ov-card">
-          <span class="ov-tag amber">২ · ৬০০+ সচল লাইভ টিভি</span>
-          <h3>বাংলাদেশ, ইন্ডিয়া ও খেলার চ্যানেল</h3>
-          <p>বাংলা নিউজ, বিনোদন, হিন্দি মুভি ও লাইভ ক্রিকেট/ফুটবল চ্যানেল সরাসরি দেখুন। চাইলে নিজের M3U লিংক বা ফাইলও যোগ করা যায়।</p>
-        </div>
-        <div class="ov-card">
-          <span class="ov-tag">৩ · সব ডিভাইসে চলে</span>
-          <h3>ফোন, Android TV, Smart TV ও PC</h3>
-          <p>Android ফোন, Mi Box, Google TV, Windows পিসি এবং Sony/Samsung/LG সহ যেকোনো টিভির জন্য আলাদা সহজ ব্যবস্থা রয়েছে।</p>
+
+      <div class="quick-code rv">
+        <span class="tag">📺 Android TV কোড:</span>
+        <code id="heroCode">77245</code>
+        <button type="button" id="copyCodeBtn">লিংক কপি</button>
+        <a class="qlink" href="/d">কী-প্যাড খুলুন →</a>
+      </div>
+
+      <div class="trust rv">
+        <span><svg class="i"><use href="#i-check"/></svg>লগইন লাগে না</span>
+        <span><svg class="i"><use href="#i-check"/></svg>Permanent Signed APK</span>
+        <span><svg class="i"><use href="#i-check"/></svg>নিজে নিজে আপডেট</span>
+      </div>
+    </div>
+
+    <div class="stage rv" id="heroStage" aria-hidden="true">
+      <div class="live-chip"><i></i>লাইভ টিভি ও BDIX সিনেমা</div>
+      <div class="tv">
+        <div class="scr">
+          <div class="tv-nav">
+            <img src="/icon.svg" alt="" /><b>ZUBRO TV</b>
+            <span class="on">হোম</span><span>মুভি</span><span>সিরিজ</span><span>লাইভ টিভি</span>
+            <span class="spd">⚡ BDIX 100 Mbps</span>
+          </div>
+          <div class="tv-hero">
+            <div class="tv-badges"><i class="live-b">● LIVE TV</i><i>4K BDIX</i><i>বাংলা ও Dual Audio</i></div>
+            <h4>আপনার ISP-র সেরা মুভি ও খেলার চ্যানেল</h4>
+            <p>কোনো বাফারিং ছাড়াই সরাসরি লোকাল FTP ও M3U প্লেলিস্ট থেকে ফুল-এইচডি স্ট্রিমিং।</p>
+            <div class="tv-actions"><span>▶ এখনই দেখুন</span><span class="sec">📡 সার্ভার স্ক্যান</span></div>
+          </div>
+          <div class="shelf-lbl"><span>🔥 ট্রেন্ডিং মুভি ও সিরিজ</span><span>সব দেখুন →</span></div>
+          <div class="row"><div class="track" data-tiles="10"></div></div>
+          <div class="row r2"><div class="track" data-tiles="10"></div></div>
         </div>
       </div>
+
+      <div class="phone">
+        <div class="p-top"><span style="display:flex;align-items:center;gap:5px"><img src="/icon.svg" alt="" />ZUBRO</span><span style="color:#4ade80">● চালু</span></div>
+        <div class="p-scan"><b>ISP অটো-স্ক্যান সক্রিয়</b>মুভি ও লাইভ টিভি সার্ভার রেডি</div>
+        <div class="row"><div class="track" data-tiles="8"></div></div>
+        <div class="row r2"><div class="track" data-tiles="8"></div></div>
+      </div>
+
+      <div class="chip-srv" id="isp-chip"><svg class="i"><use href="#i-radar"/></svg><span id="isp-text">আপনার ISP খোঁজা হচ্ছে…</span></div>
     </div>
   </section>
 
-  <!-- SECTION 1: HOW ZUBRO TV WORKS -->
-  <section class="sec" id="how">
-    <div class="sec-head center">
-      <span class="eyebrow">কীভাবে কাজ করে</span>
-      <h2>ZUBRO TV কীভাবে সব কিছু খুঁজে আনে?</h2>
-      <p>অ্যাপটি নিজে কোনো পাইরেটেড ফাইল আপলোড করে না — আপনার ইন্টারনেট লাইনে যা যা ফ্রি সার্ভার চালু আছে তা মাত্র ৩ ধাপে এক পর্দায় নিয়ে আসে।</p>
-    </div>
+  <div class="stats">
+    <div class="stat rv"><b data-count="1000" data-suffix="+" id="total">0</b><span>BDIX ও FTP সার্ভার চেনে</span></div>
+    <div class="stat rv"><b data-count="5">0</b><span>ধরনের ডিভাইসে চলে</span></div>
+    <div class="stat rv"><b>০</b><span>বিজ্ঞাপন বা ফি</span></div>
+    <div class="stat rv"><b data-count="100" data-suffix="%">0</b><span>স্মুথ বাংলা ইন্টারফেস</span></div>
+  </div>
 
-    <div class="how-grid">
-      <div class="how-card">
-        <div class="how-num">১</div>
-        <h3>আপনার ISP ও নেটওয়ার্ক চিনে নেয়</h3>
-        <p>অ্যাপ খোলার সাথে সাথে আপনি কোন ব্রডব্যান্ড ইন্টারনেটে আছেন তা চিনে নেয় এবং আমাদের ১০০০+ BDIX সার্ভারের তালিকা থেকে আপনার লাইনের উপযোগী সার্ভারগুলো বাছাই করে।</p>
-        <div class="how-example"><svg class="i"><use href="#i-wifi"/></svg> যেমন: Dot, Amber IT, Link3, লোকাল ISP</div>
-      </div>
+  <!-- Android TV Downloader Short-Code System Section -->
+  <section class="s" id="tvcode">
+    <span class="eyebrow rv">Android TV Downloader</span>
+    <h2 class="rv">টিভিতে রিমোট দিয়ে ১ মিনিটে ইনস্টল</h2>
+    <p class="sub rv">বড় লিংক টাইপ করার ঝামেলা নেই — Android TV, Google TV বা Mi Box-এ শর্ট-কোড ব্যবহার করে সরাসরি নামান।</p>
 
-      <div class="how-card">
-        <div class="how-num">২</div>
-        <h3>সচল FTP ও Live TV এক জায়গায় আনে</h3>
-        <p>যেসব FTP সার্ভার আপনার লাইনে সত্যিই খোলে সেগুলোর নতুন মুভি ও সিরিজ ইনডেক্স করে এবং ভেরিফায়েড ৬০০+ লাইভ টিভি চ্যানেল অটোমেটিক সিঙ্ক করে নেয়।</p>
-        <div class="how-example"><svg class="i"><use href="#i-radar"/></svg> নিজের জানা FTP আইপি বা M3U-ও যোগ করা যায়</div>
-      </div>
-
-      <div class="how-card">
-        <div class="how-num">৩</div>
-        <h3>Netflix-এর মতো সাজিয়ে প্লে করে</h3>
-        <p>হিজিবিজি ফোল্ডারের বদলে প্রতিটা মুভির কভার ছবি, গল্প, IMDb রেটিং, অটো বাংলা/ইংরেজি সাবটাইটেল এবং আগের দেখা জায়গা থেকে Resume করার সুবিধা দেয়।</p>
-        <div class="how-example"><svg class="i"><use href="#i-zap"/></svg> লোকাল BDIX স্পিডে কোনো বাফারিং ছাড়াই চলে</div>
-      </div>
-    </div>
-
-    <div class="explain-strip">
-      <div class="explain-item">
-        <div class="explain-ico"><svg class="i"><use href="#i-wifi"/></svg></div>
-        <div>
-          <b>বাসার ব্রডব্যান্ড Wi-Fi দিয়ে চালালে:</b>
-          <span>লোকাল BDIX FTP মুভি/সিরিজ এবং ৬০০+ লাইভ টিভি চ্যানেল — দুটোই ফুল লোকাল স্পিডে চলবে।</span>
-        </div>
-      </div>
-      <div class="explain-item">
-        <div class="explain-ico"><svg class="i"><use href="#i-phone"/></svg></div>
-        <div>
-          <b>মোবাইল ডেটা (4G/5G) বা ওয়েব ব্রাউজারে চালালে:</b>
-          <span>৬০০+ বাংলাদেশি, ইন্ডিয়ান ও স্পোর্টস Live TV সরাসরি চলবে (লোকাল FTP মুভির জন্য ব্রডব্যান্ড ও অ্যাপ/PC Hub লাগে)।</span>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- SECTION 2: INTERACTIVE DEVICE INSTALL & USAGE GUIDE -->
-  <section class="sec" id="setup">
-    <span id="download" style="display:block;position:relative;top:-80px"></span>
-    <span id="tvcode" style="display:block;position:relative;top:-80px"></span>
-    <div class="sec-head center">
-      <span class="eyebrow">ডিভাইস অনুযায়ী গাইড ও ডাউনলোড</span>
-      <h2>কোন ডিভাইসে কীভাবে চালাবেন?</h2>
-      <p>নিচ থেকে আপনার ডিভাইসটির ওপর ক্লিক করুন — ডাউনলোড লিংক ও ধাপে ধাপে চালানোর নিয়ম সাথে সাথে দেখতে পাবেন।</p>
-    </div>
-
-    <div class="device-hub">
-      <div class="device-tabs" id="deviceTabs" role="tablist">
-        <button type="button" class="dtab active" data-dev="androidtv">
-          <span class="you-badge">আপনার ডিভাইস</span>
-          <b>📺 Android TV / Box</b>
-          <small>Google TV · Mi Box · Stick</small>
-        </button>
-        <button type="button" class="dtab" data-dev="android">
-          <span class="you-badge">আপনার ডিভাইস</span>
-          <b>📱 Android ফোন</b>
-          <small>ফোন ও ট্যাবলেট APK</small>
-        </button>
-        <button type="button" class="dtab" data-dev="windows">
-          <span class="you-badge">আপনার ডিভাইস</span>
-          <b>💻 Windows PC</b>
-          <small>Windows 10 / 11 অ্যাপ</small>
-        </button>
-        <button type="button" class="dtab" data-dev="smarttv">
-          <span class="you-badge">আপনার ডিভাইস</span>
-          <b>🖥️ Sony / অন্য TV ও iPhone</b>
-          <small>যেখানে APK ইনস্টল হয় না</small>
-        </button>
-        <button type="button" class="dtab" data-dev="samsunglg">
-          <span class="you-badge">আপনার ডিভাইস</span>
-          <b>📺 Samsung / LG / Mac</b>
-          <small>Tizen · webOS · macOS</small>
-        </button>
-      </div>
-
-      <!-- Pane 1: Android TV / Google TV / Mi Box -->
-      <div class="dpane active" data-pane="androidtv">
-        <div>
-          <div class="dpane-title">
-            <h3>Android TV, Google TV ও Mi Box-এ ইনস্টল</h3>
-            <span class="code-badge">শর্ট-কোড: <span class="js-code">77245</span></span>
-          </div>
-          <p class="dpane-sub">টিভির রিমোট দিয়ে বড় লিংক টাইপ করতে হবে না — ১ মিনিটে ইনস্টল করার সবচেয়ে সহজ নিয়ম:</p>
-          <ul class="step-list">
-            <li><i>১</i><div>টিভির <b>Google Play Store</b> থেকে ফ্রি <b>Downloader by AFTVnews</b> অ্যাপটি নামিয়ে খুলুন।</div></li>
-            <li><i>২</i><div>Downloader-এর বক্সে লিখুন <b class="js-shorturl">zubrotv.vercel.app/77245</b> (অথবা টিভির ব্রাউজারে <b>zubrotv.vercel.app/d</b> খুলে <b class="js-code">77245</b> চাপুন)।</div></li>
-            <li><i>৩</i><div><b>Go</b> চাপলেই সরাসরি APK নেমে <b>Install</b> বাটন আসবে। ইনস্টল হলে টিভির Home স্ক্রিন থেকেই রিমোট দিয়ে চালাতে পারবেন!</div></li>
-          </ul>
-        </div>
-        <div class="dpane-side">
-          <h4>টিভির শর্ট-কোড ও ডাইরেক্ট APK</h4>
-          <div class="big-shortcode">
-            <div>
-              <span style="font-size:12.5px;color:var(--muted);display:block">TV শর্ট-কোড</span>
-              <code class="js-code">77245</code>
-            </div>
-            <a class="btn btn-secondary btn-sm" href="/d">কী-প্যাড খুলুন (/d)</a>
-          </div>
-          <p id="aftvExtra">আল্ট্রা-শর্ট লিংক: <b style="color:#fff">zubrotv.vercel.app/apk</b></p>
-          <a class="btn btn-primary" href="/download/ZubroTV-Android.apk"><svg class="i"><use href="#i-down"/></svg>ZubroTV-Android.apk নামান</a>
-        </div>
-      </div>
-
-      <!-- Pane 2: Android Phone -->
-      <div class="dpane" data-pane="android">
-        <div>
-          <div class="dpane-title">
-            <h3>Android ফোন ও ট্যাবলেটে ইনস্টল</h3>
-            <span class="code-badge">Permanent Signed APK</span>
-          </div>
-          <p class="dpane-sub">যেকোনো Android ফোনে সরাসরি ইনস্টল করুন — ভেলসি (VLC) ও এক্সোপ্লেয়ার বিল্ট-ইন আছে:</p>
-          <ul class="step-list">
-            <li><i>১</i><div>পাশের সবুজ বাটনে চাপ দিয়ে <b>ZubroTV-Android.apk</b> ফাইলটি ডাউনলোড করুন।</div></li>
-            <li><i>২</i><div>ডাউনলোড শেষ হলে ফাইলটিতে ট্যাপ করে <b>Install</b> চাপুন (প্রথমবার <b>Allow from this source</b> চাইলে অন করে দিন)।</div></li>
-            <li><i>৩</i><div>অ্যাপ খুলে ভাষা বেছে <b>শুরু করুন</b> চাপুন — অ্যাপ নিজেই আপনার Wi-Fi-এর মুভি সার্ভার ও ৬০০+ Live TV সাজিয়ে দেবে।</div></li>
-          </ul>
-        </div>
-        <div class="dpane-side">
-          <h4>Android অ্যাপ ডাউনলোড</h4>
-          <p>আগের ভার্সন আনইনস্টল না করেই নতুন আপডেট ওপরে ইনস্টল হয় এবং অ্যাপের ভেতরে অটো OTA আপডেট সাপোর্ট করে।</p>
-          <a class="btn btn-primary" href="/download/ZubroTV-Android.apk"><svg class="i"><use href="#i-down"/></svg>ZubroTV-Android.apk নামান</a>
-          <a class="btn btn-secondary btn-sm" href="/app/">অথবা ব্রাউজারে ওয়েব অ্যাপ খুলুন →</a>
-        </div>
-      </div>
-
-      <!-- Pane 3: Windows PC -->
-      <div class="dpane" data-pane="windows">
-        <div>
-          <div class="dpane-title">
-            <h3>Windows PC ও ল্যাপটপে চালানোর নিয়ম</h3>
-            <span class="code-badge">শর্ট-কোড: 11245</span>
-          </div>
-          <p class="dpane-sub">পিসিতে কোনো কালো কমান্ড/টার্মিনাল উইন্ডো ছাড়াই সরাসরি প্রফেশনাল ডেস্কটপ অ্যাপ হিসেবে চলে:</p>
-          <ul class="step-list">
-            <li><i>১</i><div><b>ZubroTV-Windows.zip</b> ফাইলটি নামিয়ে Right-Click → <b>Extract All</b> করুন।</div></li>
-            <li><i>২</i><div>ভেতরে থাকা ZUBRO TV লোগোযুক্ত <b>ZubroTV-Windows.exe</b> ফাইলে ডাবল-ক্লিক করুন (Windows নীল বক্স দেখালে <b>More info → Run anyway</b> দিন)।</div></li>
-            <li><i>৩</i><div>সাথে সাথে অ্যাপ খুলে যাবে! আর অ্যাপের <b>সেটিংস</b> পেজে থাকা Wi-Fi লিংক বা QR দিয়ে বাসার যেকোনো টিভিতেও সংযোগ দিতে পারবেন।</div></li>
-          </ul>
-        </div>
-        <div class="dpane-side">
-          <h4>Windows 10 / 11 (64-bit)</h4>
-          <p>পিসিতে সব BDIX FTP মুভি সার্ভার, সাবটাইটেল ও ৬০০+ Live TV চ্যানেল ফুল স্পিডে চলবে।</p>
-          <a class="btn btn-primary" href="/download/ZubroTV-Windows.zip"><svg class="i"><use href="#i-down"/></svg>ZubroTV-Windows.zip নামান</a>
-        </div>
-      </div>
-
-      <!-- Pane 4: Sony Non-Android TV / Other Smart TVs / iPhone -->
-      <div class="dpane" data-pane="smarttv">
-        <div>
-          <div class="dpane-title">
-            <h3>Sony Smart TV (Non-Android), অন্যান্য TV ও iPhone</h3>
-            <span class="code-badge">কোনো ইনস্টল লাগে না</span>
-          </div>
-          <p class="dpane-sub">যেসব Sony বা সাধারণ Smart TV-তে Play Store নেই (তাই `.apk` ফাইল ইনস্টল হয় না), সেগুলোতে ২ ভাবে খুব সহজে চালাতে পারবেন:</p>
-          <ul class="step-list">
-            <li><i>১</i><div><b>সরাসরি টিভির ব্রাউজারে Live TV:</b> টিভির Internet Browser খুলে লিখুন <b>zubrotv.vercel.app/app</b> এবং Bookmark করে রাখুন — সাথে সাথে ৬০০+ Live TV চ্যানেল চলবে!</div></li>
-            <li><i>২</i><div><b>BDIX মুভিসহ পুরো অ্যাপ (PC Wi-Fi Hub দিয়ে):</b> বাসার পিসিতে <b>ZubroTV-Windows.exe</b> চালু করে সেটিংস পেজে দেখানো লিংকটি (যেমন <b>http://192.168.0.105:7777</b>) টিভি বা iPhone-এর ব্রাউজারে খুলুন — সব FTP মুভি ও টিভি চলবে!</div></li>
-            <li><i>৩</i><div>iPhone বা iPad-এ Safari দিয়ে খুলে <b>Share → Add to Home Screen</b> দিলে আসল অ্যাপের মতোই আইকন বসে যাবে।</div></li>
-          </ul>
-        </div>
-        <div class="dpane-side">
-          <h4>এখনই ব্রাউজারে বা পিসিতে শুরু করুন</h4>
-          <p>আপনার টিভি যদি <b>Sony Google TV / Android TV</b> হয়, তবে প্রথম ট্যাব থেকে <b>77245</b> কোড দিয়ে সরাসরি APK ইনস্টল করতে পারবেন।</p>
-          <a class="btn btn-primary" href="/app/"><svg class="i"><use href="#i-play"/></svg>ওয়েব অ্যাপ খুলুন (/app)</a>
-          <a class="btn btn-secondary btn-sm" href="/download/ZubroTV-Windows.zip"><svg class="i"><use href="#i-pc"/></svg>PC Hub নামান (Windows .zip)</a>
-        </div>
-      </div>
-
-      <!-- Pane 5: Samsung Tizen / LG webOS / macOS -->
-      <div class="dpane" data-pane="samsunglg">
-        <div>
-          <div class="dpane-title">
-            <h3>Samsung TV, LG TV এবং Mac কম্পিউটার</h3>
-            <span class="code-badge">Tizen · webOS · macOS</span>
-          </div>
-          <p class="dpane-sub">Samsung, LG এবং Apple Mac-এর জন্য আলাদা নেটিভ প্যাকেজ রয়েছে:</p>
-          <ul class="step-list">
-            <li><i>১</i><div><b>Samsung Smart TV (২০১৮+):</b> নিচের বাটন থেকে <b>ZubroTV-Samsung.wgt</b> নামান এবং আমাদের ছবিসহ সহজ বাংলা গাইড দেখে <b>Apps2Samsung</b> দিয়ে টিভিতে বসান।</div></li>
-            <li><i>২</i><div><b>LG Smart TV (webOS):</b> টিভিতে Developer Mode অন করে পিসির <b>webOS Dev Manager</b> দিয়ে <b>ZubroTV-LG.ipk</b> ইনস্টল করুন।</div></li>
-            <li><i>৩</i><div><b>Mac (Intel ও M1–M4):</b> <b>ZubroTV-Mac.zip</b> নামিয়ে খুলে ডাবল-ক্লিক করুন (Privacy &amp; Security থেকে <b>Open Anyway</b> দিন)।</div></li>
-          </ul>
-        </div>
-        <div class="dpane-side">
-          <h4>ফাইল ও ইনস্টল গাইড</h4>
-          <a class="btn btn-primary" href="/tv"><svg class="i"><use href="#i-tv"/></svg>Samsung TV ইনস্টল গাইড দেখুন</a>
-          <a class="btn btn-secondary btn-sm" href="/download/ZubroTV-Samsung.wgt">⬇ Samsung (.wgt · কোড 88245)</a>
-          <a class="btn btn-secondary btn-sm" href="/download/ZubroTV-LG.ipk">⬇ LG TV (.ipk · কোড 99245)</a>
-          <a class="btn btn-secondary btn-sm" href="/download/ZubroTV-Mac.zip">⬇ macOS (.zip · কোড 22245)</a>
-        </div>
-      </div>
-    </div>
-
-    <!-- Clean Single-Row Short-Code Input + Quick Direct Links -->
-    <div class="quick-dl-bar">
+    <div class="tvcode-box rv">
       <div>
-        <b style="display:block;font-size:15.5px">🔢 শর্ট-কোড দিয়ে সরাসরি ফাইল নামান:</b>
-        <span id="homeCodeMsg" style="font-size:13.5px;color:var(--muted)">যেমন: 77245 (Android/TV), 11245 (Windows), 88245 (Samsung)</span>
+        <span class="dl-code-tag">⚡ অফিসিয়াল TV শর্ট-কোড সিস্টেম</span>
+        <div class="code-hero">
+          <span class="big-code" id="boxCode">77245</span>
+          <div>
+            <div class="short-url-pill"><svg class="i"><use href="#i-link"/></svg><span id="shortLinkTxt">zubrotv.vercel.app/77245</span></div>
+            <div style="margin-top:6px;font-size:13px;color:var(--muted)" id="aftvExtra">অথবা আল্ট্রা-শর্ট লিংক: <b style="color:#fff">zubrotv.vercel.app/apk</b></div>
+          </div>
+        </div>
+        <ol style="margin-top:12px">
+          <li>টিভির Play Store থেকে ফ্রি <b>Downloader by AFTVnews</b> অ্যাপটি খুলুন</li>
+          <li>URL বক্সে লিখুন <b id="stepShortUrl">zubrotv.vercel.app/77245</b> (অথবা টিভির ব্রাউজারে <b>zubrotv.vercel.app/d</b> খুলুন)</li>
+          <li><b>Go</b> চাপলেই সরাসরি <b>ZubroTV-Android.apk</b> ডাউনলোড ও Install প্রম্পট চলে আসবে!</li>
+        </ol>
       </div>
-      <form id="homeCodeForm" class="code-form" autocomplete="off">
-        <input id="homeCodeIn" inputmode="numeric" maxlength="8" placeholder="77245" value="77245" aria-label="শর্ট-কোড" />
-        <button class="btn btn-primary btn-sm" type="submit"><svg class="i"><use href="#i-down"/></svg>নামান</button>
-      </form>
-      <div class="all-files">
-        <a class="file-chip" href="/d/77245">Android <code>77245</code></a>
-        <a class="file-chip" href="/d/11245">Windows <code>11245</code></a>
-        <a class="file-chip" href="/d/22245">Mac <code>22245</code></a>
-        <a class="file-chip" href="https://github.com/jubayer4455/zubro-tv/releases/latest" target="_blank" rel="noopener">সব রিলিজ (GitHub) ↗</a>
+
+      <div class="code-form-card">
+        <h3>🔢 শর্ট-কোড বসিয়ে ডাউনলোড</h3>
+        <p style="color:var(--muted);font-size:14px">আপনার ডিভাইসের কোডটি লিখে চাপুন — সাথে সাথে ফাইল নেমে যাবে:</p>
+        <form id="homeCodeForm" class="code-row" autocomplete="off">
+          <input id="homeCodeIn" inputmode="numeric" maxlength="8" placeholder="77245" value="77245" aria-label="শর্ট-কোড" />
+          <button class="btn primary" type="submit" style="padding:12px 18px"><svg class="i"><use href="#i-down"/></svg>নামান</button>
+        </form>
+        <div class="code-chips" id="homeCodeChips">
+          <button type="button" data-c="77245">77245 · Android TV</button>
+          <button type="button" data-c="88245">88245 · Samsung TV</button>
+          <button type="button" data-c="99245">99245 · LG TV</button>
+          <button type="button" data-c="11245">11245 · Windows</button>
+        </div>
+        <p id="homeCodeMsg" style="font-size:13.5px;margin-top:10px;color:#86efac;min-height:1.2em"></p>
       </div>
     </div>
   </section>
 
-  <!-- SECTION 3: FOCUSED FEATURES & STREMIO -->
-  <section class="sec" id="features">
-    <div class="sec-head center">
-      <span class="eyebrow">কেন ZUBRO TV আলাদা</span>
-      <h2>সহজ, দ্রুত ও ঝামেলাহীন</h2>
-      <p>বাসার ছোট-বড় সবাই যেন রিমোট বা ফোনে কোনো জটিলতা ছাড়াই ব্যবহার করতে পারেন, সেভাবেই তৈরি।</p>
+  <section class="s" id="features">
+    <span class="eyebrow rv">ফিচার</span>
+    <h2 class="rv">ঝামেলা ছাড়া দেখুন, সবার জন্য সহজ</h2>
+    <p class="sub rv">আলাদা আলাদা FTP সাইট খুঁজতে হবে না, লিংক মনে রাখতে হবে না। বাসার বড়রাও রিমোট দিয়ে নিজে চালাতে পারবেন।</p>
+    <div class="feats">
+      <div class="card rv"><div class="ico g1"><svg class="i"><use href="#i-radar"/></svg></div><h3>অটো ISP ও FTP সার্ভার স্ক্যান</h3><p>আপনি যেই ISP-র আন্ডারে আছেন, অ্যাপ নিজেই স্ক্যান করে সচল মুভি ও টিভি সার্ভারগুলো বের করে আনে এবং ম্যানুয়ালিও সার্ভার যোগ করা যায়।</p></div>
+      <div class="card rv"><div class="ico g2"><svg class="i"><use href="#i-live"/></svg></div><h3>ডিফল্ট ও নিজের M3U লাইভ টিভি</h3><p>অফিসিয়াল ডিফল্ট চ্যানেল তো থাকছেই, পাশাপাশি ইউজার চাইলে অ্যাপের সেটিংস থেকে নিজের M3U লিংক বা ফাইলও যোগ ও অন/অফ করতে পারবেন।</p></div>
+      <div class="card rv"><div class="ico g3"><svg class="i"><use href="#i-star"/></svg></div><h3>কভার, রেটিং ও সাবটাইটেল</h3><p>প্রতিটা মুভির পোস্টার, IMDb রেটিং, গল্প — আর বাংলা/ইংরেজি সাবটাইটেল নিজে চলে আসে।</p></div>
+      <div class="card rv"><div class="ico g4"><svg class="i"><use href="#i-mic"/></svg></div><h3>বাংলা ভয়েস সার্চ</h3><p>বাংলা, English বা हिन्दी — রিমোট বা ফোনে মুখে বললেই সব সচল সার্ভারে একসাথে খুঁজে বের করবে।</p></div>
+      <div class="card rv"><div class="ico g5"><svg class="i"><use href="#i-users"/></svg></div><h3>ফোন ⇄ টিভি পেয়ারিং</h3><p>টিভিতে রিমোট দিয়ে টাইপ না করে ফোনে QR স্ক্যান করে এক ক্লিকেই যেকোনো FTP বা M3U লিংক টিভিতে পাঠানো যায়।</p></div>
+      <div class="card rv"><div class="ico g6"><svg class="i"><use href="#i-refresh"/></svg></div><h3>Permanent Keystore ও অটো-আপডেট</h3><p>ফিক্সড রিলিজ সিগনেচার থাকায় আগের অ্যাপ আনইনস্টল না করেই নতুন আপডেট ও OTA বান্ডেল নির্বিঘ্নে বসে যায়।</p></div>
     </div>
+  </section>
 
-    <div class="feat-grid">
-      <div class="feat-card">
-        <div class="feat-ico"><svg class="i"><use href="#i-zap"/></svg></div>
-        <div>
-          <h3>⚡ টার্বো স্মুথ মোড (হ্যাং ও ল্যাগ মুক্ত)</h3>
-          <p>কম র‍্যামের Android TV বক্স বা পুরোনো ডিভাইসেও যেন অ্যাপ একটুও আটকে না যায়, সেজন্য সেটিংসে রয়েছে বিশেষ টার্বো স্মুথ মোড ও ব্যাকগ্রাউন্ড ওয়ার্কার।</p>
-        </div>
-      </div>
-
-      <div class="feat-card">
-        <div class="feat-ico"><svg class="i"><use href="#i-tv"/></svg></div>
-        <div>
-          <h3>ফোন দিয়েই টিভিতে লিংক পাঠানো ও ভয়েস সার্চ</h3>
-          <p>টিভির রিমোট দিয়ে কষ্ট করে বড় সার্ভার লিংক লিখতে হয় না — ফোনে QR স্ক্যান করে ১ ক্লিকে পাঠানো যায় এবং মুখে বাংলা/ইংরেজি বলে মুভি ও চ্যানেল খোঁজা যায়।</p>
-        </div>
-      </div>
-
-      <div class="feat-card">
-        <div class="feat-ico"><svg class="i"><use href="#i-radar"/></svg></div>
-        <div>
-          <h3>ডিফল্ট + নিজের কাস্টম M3U ও FTP কন্ট্রোল</h3>
-          <p>অফিসিয়াল ৬০০+ চ্যানেলের পাশাপাশি অ্যাপের সার্ভার পেজ থেকে যেকোনো `.m3u` ফাইল আপলোড বা লিংক যোগ করা যায় এবং ডিফল্ট লিস্টও অন/অফ রাখা যায়।</p>
-        </div>
-      </div>
-
-      <div class="feat-card">
-        <div class="feat-ico"><svg class="i"><use href="#i-shield"/></svg></div>
-        <div>
-          <h3>কোনো পপ-আপ নেই, আনইনস্টল ছাড়াই আপডেট</h3>
-          <p>কোনো বিজ্ঞাপন বা বিরক্তিকর ডাউনলোড পপ-আপ নেই। নতুন চ্যানেল বা ফিচার যোগ হলে অ্যাপের ভেতরেই সাইলেন্টভাবে আপডেট হয়ে যায়।</p>
-        </div>
-      </div>
+  <section class="s" id="how">
+    <span class="eyebrow rv">কীভাবে চলে</span>
+    <h2 class="rv">মাত্র তিন ধাপ</h2>
+    <div class="steps">
+      <div class="step rv"><h3>অ্যাপ নামান বা কোড দিন</h3><p>ফোন, পিসি বা টিভির জন্য নিচ থেকে নামান অথবা Android TV-তে শর্ট-কোড <b>77245</b> দিন।</p></div>
+      <div class="step rv"><h3>"শুরু করুন" চাপুন</h3><p>ZUBRO TV আপনার ব্রডব্যান্ড লাইনে কোন কোন FTP ও Live TV সার্ভার চালু আছে তা নিজেই খুঁজে নেবে।</p></div>
+      <div class="step rv"><h3>পছন্দেরটা চালান</h3><p>মুভি, সিরিজ বা লাইভ টিভি — এক জায়গায় সাজানো, বাফারিং ছাড়াই ফুল স্পিডে দেখুন।</p></div>
     </div>
+  </section>
 
-    <!-- Clean Compact Stremio Addon Bar -->
-    <div class="stremio-bar" id="stremio">
-      <div class="stremio-info">
-        <h3>Stremio ব্যবহার করেন? <span>BDIX Addon</span></h3>
-        <p>টরেন্ট ছাড়াই আপনার ISP-র লোকাল BDIX সার্ভারের মুভি ও সিরিজ সরাসরি Stremio অ্যাপে দেখতে ZUBRO TV Addon যুক্ত করুন।</p>
+  <section class="s" id="download">
+    <span class="eyebrow rv">ডাউনলোড</span>
+    <h2 class="rv">আপনার ডিভাইস বেছে নিন</h2>
+    <p class="sub rv">সবুজ দাগ দেওয়া কার্ডটি আপনার বর্তমান ডিভাইসের জন্য রেকমেন্ডেড।</p>
+    <div class="dl">
+      <div class="card rv" id="android" data-os="android">
+        <span class="rec-tag">আপনার জন্য</span>
+        <div class="head"><div class="ico g1"><svg class="i"><use href="#i-phone"/></svg></div><div><h3>Android ফোন ও Android TV</h3><small>ফোন, Google TV, Mi Box, TV Stick</small></div></div>
+        <span class="dl-code-tag">শর্ট-কোড: <b id="cardAndCode">77245</b></span>
+        <ol>
+          <li>নিচের বাটনে চেপে বা টিভিতে <b>zubrotv.vercel.app/77245</b> দিয়ে APK নামান</li>
+          <li>ফাইলটি খুলে <b>Install</b> চাপুন</li>
+          <li>"Unknown apps" চাইলে Settings থেকে <b>Allow from this source</b> দিন</li>
+          <li>Play Protect স্ক্যান চাইলে <b>Scan app → Install</b> দিন</li>
+        </ol>
+        <a class="btn primary" href="/download/ZubroTV-Android.apk"><svg class="i"><use href="#i-down"/></svg>ZubroTV-Android.apk</a>
       </div>
-      <div class="stremio-actions">
-        <a class="btn btn-primary btn-sm" href="stremio://zubrotv.vercel.app/stremio/manifest.json"><svg class="i"><use href="#i-plus"/></svg>Stremio-তে যোগ করুন</a>
-        <button class="btn btn-secondary btn-sm" type="button" id="copy"><svg class="i"><use href="#i-copy"/></svg><span>অ্যাডঅন লিংক কপি</span></button>
+
+      <div class="card rv" id="windows" data-os="windows">
+        <span class="rec-tag">আপনার জন্য</span>
+        <div class="head"><div class="ico g5"><svg class="i"><use href="#i-pc"/></svg></div><div><h3>Windows PC Hub</h3><small>Windows 10 / 11 (64-bit)</small></div></div>
+        <span class="dl-code-tag">শর্ট-কোড: <b>11245</b></span>
+        <ol>
+          <li>ZIP নামিয়ে Extract করুন</li>
+          <li><b>ZubroTV-Windows.exe</b>-এ ডাবল-ক্লিক করলেই সরাসরি ডেক্সটপ অ্যাপ খুলে যাবে (কোনো কালো টার্মিনাল উইন্ডো ছাড়া)</li>
+          <li>নীল সতর্কবার্তা এলে More info → <b>Run anyway</b> চাপুন</li>
+          <li>অ্যাপের <b>সেটিংস</b> পেজ থেকে QR ও লিংক নিয়ে Sony / Smart TV বা ফোনের ব্রাউজারেও চালানো যাবে</li>
+        </ol>
+        <a class="btn primary" href="/download/ZubroTV-Windows.zip"><svg class="i"><use href="#i-down"/></svg>ZubroTV-Windows.zip</a>
+      </div>
+
+      <div class="card rv" id="mac" data-os="mac">
+        <span class="rec-tag">আপনার জন্য</span>
+        <div class="head"><div class="ico g4"><svg class="i"><use href="#i-laptop"/></svg></div><div><h3>Mac</h3><small>macOS · Intel ও Apple Silicon</small></div></div>
+        <span class="dl-code-tag">শর্ট-কোড: <b>22245</b></span>
+        <ol>
+          <li>ZIP নামিয়ে খুলে <b>ZubroTV-Mac</b> ফাইলে ডাবল-ক্লিক করুন</li>
+          <li>সতর্কবার্তা এলে System Settings → Privacy &amp; Security → <b>Open Anyway</b> দিন</li>
+          <li>M1/M2/M3/M4 চিপে Rosetta চাইলে <b>Install</b> চাপুন</li>
+        </ol>
+        <a class="btn primary" href="/download/ZubroTV-Mac.zip"><svg class="i"><use href="#i-down"/></svg>ZubroTV-Mac.zip</a>
+      </div>
+
+      <div class="card rv" id="tv" data-os="tv">
+        <span class="rec-tag">আপনার জন্য</span>
+        <div class="head"><div class="ico g2"><svg class="i"><use href="#i-tv"/></svg></div><div><h3>Samsung Smart TV</h3><small>২০১৮ ও পরের মডেল (Tizen)</small></div></div>
+        <span class="dl-code-tag">শর্ট-কোড: <b>88245</b></span>
+        <ol>
+          <li>TV-র <b>Apps</b> খুলে রিমোটে <b>1 2 3 4 5</b> চেপে Developer Mode <b>On</b> করুন ও PC/ফোনের IP দিয়ে রিস্টার্ট দিন</li>
+          <li>PC বা ফোনে <b>Apps2Samsung</b> খুলে <b>ZubroTV-Samsung.wgt</b> ফাইলটি টিভিতে Install করুন</li>
+          <li>বিস্তারিত ছবিসহ নিয়ম নিচের গাইড বাটনে দেওয়া আছে</li>
+        </ol>
+        <a class="btn primary" href="/download/ZubroTV-Samsung.wgt"><svg class="i"><use href="#i-down"/></svg>ZubroTV-Samsung.wgt</a>
+        <a class="btn outline" href="/tv" style="margin-top:-4px"><svg class="i"><use href="#i-info"/></svg>ধাপে ধাপে ইনস্টল গাইড</a>
+      </div>
+
+      <div class="card rv" data-os="lg">
+        <span class="rec-tag">আপনার জন্য</span>
+        <div class="head"><div class="ico g3"><svg class="i"><use href="#i-tv"/></svg></div><div><h3>LG Smart TV</h3><small>webOS Smart TV</small></div></div>
+        <span class="dl-code-tag">শর্ট-কোড: <b>99245</b></span>
+        <ol>
+          <li>LG Content Store থেকে <b>Developer Mode</b> অ্যাপ বসিয়ে Dev Mode <b>On</b> করুন</li>
+          <li>PC-তে <b>webOS Dev Manager</b> দিয়ে টিভি যুক্ত করুন</li>
+          <li><b>ZubroTV-LG.ipk</b> ফাইলটি Install করুন</li>
+        </ol>
+        <a class="btn primary" href="/download/ZubroTV-LG.ipk"><svg class="i"><use href="#i-down"/></svg>ZubroTV-LG.ipk</a>
+      </div>
+
+      <div class="card rv" id="iphone" data-os="ios">
+        <span class="rec-tag">আপনার জন্য</span>
+        <div class="head"><div class="ico g6"><svg class="i"><use href="#i-phone"/></svg></div><div><h3>iPhone / iPad ও সব রিলিজ</h3><small>ওয়েব অ্যাপ, PC Hub ও GitHub</small></div></div>
+        <ol>
+          <li>বাসার PC-তে ZUBRO TV চালু রেখে QR স্ক্যান করে Safari-তে <b>Add to Home Screen</b> দিন</li>
+          <li>অথবা সরাসরি নিচের বাটন থেকে সব অফিসিয়াল রিলিজ ও সোর্স কোড দেখুন</li>
+        </ol>
+        <a class="btn outline" href="https://github.com/jubayer4455/zubro-tv/releases/latest" target="_blank" rel="noopener"><svg class="i"><use href="#i-git"/></svg>GitHub Releases দেখুন</a>
       </div>
     </div>
   </section>
 
-  <!-- SECTION 4: CLEAR FAQ -->
-  <section class="sec" id="faq">
-    <div class="sec-head center">
-      <span class="eyebrow">সচরাচর প্রশ্ন</span>
-      <h2>মনে কোনো প্রশ্ন আছে?</h2>
-      <p>নতুন ব্যবহারকারীদের সবচেয়ে জরুরি প্রশ্নগুলোর সহজ উত্তর নিচে দেওয়া হলো।</p>
-    </div>
-
-    <div class="faq-list">
-      <details class="faq-item" open>
-        <summary>ZUBRO TV কি সত্যিই সম্পূর্ণ ফ্রি? কোনো অ্যাকাউন্ট খুলতে হয়?<svg class="i"><use href="#i-plus"/></svg></summary>
-        <div class="ans">হ্যাঁ, ১০০% ফ্রি এবং বিজ্ঞাপনহীন। কোনো ফোন নম্বর, ইমেইল বা লগইন ছাড়াই অ্যাপ খুলে সরাসরি ব্যবহার করতে পারবেন।</div>
-      </details>
-
-      <details class="faq-item">
-        <summary>আমার Sony বা সাধারণ Smart TV-র ব্রাউজার থেকে APK ফাইল ইনস্টল হচ্ছে না কেন?<svg class="i"><use href="#i-plus"/></svg></summary>
-        <div class="ans">যেসব টিভি <b>Android TV / Google TV নয়</b> (যেমন Sony Linux Smart TV, VIDAA বা সাধারণ Smart TV), সেগুলোর অপারেটিং সিস্টেম `.apk` ফাইল সাপোর্ট করে না। সেসব টিভির ব্রাউজারে সরাসরি <b>zubrotv.vercel.app/app</b> খুলে ৬০০+ Live TV দেখতে পারবেন, অথবা বাসার পিসিতে <b>ZubroTV-Windows.exe</b> চালু করে সেটিংসে দেখানো Wi-Fi লিংকটি টিভির ব্রাউজারে খুললে সব BDIX মুভি ও লাইভ টিভি দুটোই চলবে!</div>
-      </details>
-
-      <details class="faq-item">
-        <summary>Android TV বা Mi Box-এ সবচেয়ে দ্রুত কীভাবে ইনস্টল করব?<svg class="i"><use href="#i-plus"/></svg></summary>
-        <div class="ans">টিভির Play Store থেকে <b>Downloader</b> অ্যাপ নামিয়ে শুধু <b>zubrotv.vercel.app/77245</b> লিখুন অথবা টিভির ব্রাউজারে <b>zubrotv.vercel.app/d</b> খুলে কোড <b>77245</b> দিন — সাথে সাথে APK ডাউনলোড ও ইনস্টল হয়ে যাবে।</div>
-      </details>
-
-      <details class="faq-item">
-        <summary>Windows পিসিতে চালালে কি পেছনে কালো কমান্ড (CMD) উইন্ডো খোলা থাকে?<svg class="i"><use href="#i-plus"/></svg></summary>
-        <div class="ans">না! নতুন <b>ZubroTV-Windows.exe</b> সরাসরি সাধারণ ডেস্কটপ অ্যাপের মতো চালু হয় — পেছনে কোনো কালো টার্মিনাল উইন্ডো খোলে না।</div>
-      </details>
-
-      <details class="faq-item">
-        <summary>অ্যাপে মুভি না এলে বা নিজের ISP-র FTP লিংক যোগ করতে চাইলে কী করব?<svg class="i"><use href="#i-plus"/></svg></summary>
-        <div class="ans">অ্যাপের বাম পাশের (বা নিচের) <b>সার্ভার</b> অপশনে গিয়ে আপনার ISP-র যেকোনো FTP লিংক (যেমন <code>http://172.16.50.4</code>) অথবা নিজের M3U প্লেলিস্ট লিংক/ফাইল ১ ক্লিকেই যোগ করতে পারবেন।</div>
-      </details>
+  <section class="s" id="stremio">
+    <span class="eyebrow rv">Stremio Addon</span>
+    <h2 class="rv">Stremio-তেও ZUBRO TV</h2>
+    <div class="stremio">
+      <div class="addon rv">
+        <h3><span class="ico g4"><svg class="i"><use href="#i-puzzle"/></svg></span>এক ক্লিকে যোগ করুন</h3>
+        <p>Stremio ব্যবহার করেন? ZUBRO TV addon যোগ করলে আপনার ISP-র BDIX সার্ভারের নতুন মুভি ও সিরিজ Stremio-তেই দেখা যাবে — টরেন্ট ছাড়াই সরাসরি লোকাল স্পিডে।</p>
+        <div class="urlbox"><svg class="i"><use href="#i-link"/></svg><span id="addon-url">https://zubrotv.vercel.app/stremio/manifest.json</span></div>
+        <div class="btns">
+          <a class="btn light" href="stremio://zubrotv.vercel.app/stremio/manifest.json"><svg class="i"><use href="#i-plus"/></svg>Stremio-তে যোগ করুন</a>
+          <button class="btn outline" type="button" id="copy"><svg class="i"><use href="#i-copy"/></svg><span>লিংক কপি করুন</span></button>
+        </div>
+      </div>
+      <div class="side">
+        <div class="card rv"><h3><svg class="i"><use href="#i-pc"/></svg>PC ও মোবাইলে</h3><ol><li>Stremio অ্যাপ খুলুন</li><li>ওপরের সার্চ ঘরে লিংকটা পেস্ট করুন</li><li><b>Install</b> চাপুন — হয়ে গেল</li></ol></div>
+        <div class="card rv"><h3><svg class="i"><use href="#i-tv"/></svg>টিভিতে</h3><ol><li>আগে ফোন বা PC-র Stremio-তে ইনস্টল করুন</li><li>টিভির Stremio-তে <b>একই অ্যাকাউন্টে</b> লগইন করলে addon নিজেই চলে আসবে</li></ol></div>
+      </div>
     </div>
   </section>
 
-  <!-- SECTION 5: USER REVIEWS -->
-  <section class="sec" id="reviews">
-    <div class="rv-top">
+  <section class="s" id="reviews">
+    <div class="rv-head">
       <div>
-        <span class="eyebrow">ব্যবহারকারীদের মতামত</span>
-        <h2 style="font-size:clamp(26px,3.5vw,34px)">ব্যবহারকারীরা যা বলছেন</h2>
+        <span class="eyebrow rv">রিভিউ</span>
+        <h2 class="rv">ব্যবহারকারীরা যা বলছেন</h2>
+        <p class="sub rv">ZUBRO TV ব্যবহার করে কেমন লাগলো? আপনার মতামত জানান।</p>
       </div>
-      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-        <div class="score-box" id="score" style="display:none">
-          <b id="avg">০</b>
-          <div><div class="score-stars" id="avgStars">★★★★★</div><small id="cnt" style="color:var(--muted)"></small></div>
-        </div>
-        <button class="btn btn-primary btn-sm" type="button" id="openReview"><svg class="i"><use href="#i-star"/></svg>রিভিউ লিখুন</button>
-      </div>
+      <div class="score rv" id="score" style="display:none"><b id="avg">০</b><div><div class="st" id="avgStars">★★★★★</div><small id="cnt"></small></div></div>
     </div>
     <div id="rlist"></div>
+    <div class="btns" style="justify-content:center;margin-top:24px">
+      <button class="btn primary" type="button" id="openReview"><svg class="i"><use href="#i-star"/></svg>রিভিউ দিন</button>
+    </div>
   </section>
 
-  <footer class="foot">
-    <div>© ZUBRO TV · ফ্রি ও ওপেন সোর্স (AGPL-3.0) · বাংলাদেশে তৈরি ❤️</div>
-    <div class="foot-links">
-      <a href="/app/">ওয়েব অ্যাপ</a>
-      <a href="/d">TV শর্ট-কোড (/d)</a>
-      <a href="/tv">Samsung গাইড</a>
-      <a href="https://github.com/jubayer4455/zubro-tv" target="_blank" rel="noopener">GitHub</a>
-      <a href="/admin">Admin</a>
+  <section class="s" id="faq">
+    <span class="eyebrow rv">প্রশ্ন ও উত্তর</span>
+    <h2 class="rv">যা জানতে চান</h2>
+    <div class="faq">
+      <details class="rv"><summary>সত্যিই কি পুরো ফ্রি ও বিজ্ঞাপনহীন?<svg class="i"><use href="#i-plus"/></svg></summary><p>হ্যাঁ। কোনো টাকা, সাবস্ক্রিপশন, বিজ্ঞাপন বা লগইন নেই। ZUBRO TV সম্পূর্ণ ফ্রি ও ওপেন সোর্স।</p></details>
+      <details class="rv"><summary>Android TV-তে কীভাবে সবচেয়ে সহজে ইনস্টল করব?<svg class="i"><use href="#i-plus"/></svg></summary><p>টিভির Play Store থেকে ফ্রি <b>Downloader</b> অ্যাপ নামিয়ে শুধু <b>zubrotv.vercel.app/77245</b> লিখুন অথবা ব্রাউজারে <b>zubrotv.vercel.app/d</b> খুলে <b>77245</b> কোড দিন — সাথে সাথে APK নেমে যাবে।</p></details>
+      <details class="rv"><summary>নতুন আপডেট এলে কি আগের অ্যাপ আনইনস্টল করতে হবে?<svg class="i"><use href="#i-plus"/></svg></summary><p>না! ZUBRO TV-তে Permanent Release Keystore ব্যবহার করা হয়েছে, তাই নতুন APK আগের অ্যাপের ওপরেই সরাসরি আপডেট হবে এবং আপনার সেভ করা সার্ভার ও সেটিংস অক্ষত থাকবে।</p></details>
+      <details class="rv"><summary>নিজের M3U বা FTP সার্ভার কীভাবে যোগ করব?<svg class="i"><use href="#i-plus"/></svg></summary><p>অ্যাপের <b>সার্ভার</b> বা <b>সেটিংস</b> অপশন থেকে যেকোনো M3U লিংক, ফাইল অথবা FTP সার্ভার আইপি ম্যানুয়ালি যোগ করা যায় এবং ডিফল্ট সার্ভারও অন/অফ করা যায়।</p></details>
+      <details class="rv"><summary>মোবাইল ডেটায় কি BDIX মুভি চলবে?<svg class="i"><use href="#i-plus"/></svg></summary><p>লোকাল BDIX FTP সার্ভারগুলো বাসার ব্রডব্যান্ড WiFi-তে চলে। তবে গ্লোবাল M3U লাইভ টিভি চ্যানেল মোবাইল ডেটা ও ব্রডব্যান্ড উভয় নেটওয়ার্কেই চলবে।</p></details>
     </div>
+  </section>
+
+  <section class="cta rv">
+    <img src="/icon.svg" alt="ZUBRO TV" />
+    <h2>আজই ZUBRO TV চালিয়ে দেখুন</h2>
+    <p class="sub" style="margin:0 auto">ফোন, টিভি ও পিসিতে বাফারিং-মুক্ত BDIX মুভি আর লাইভ টিভির আনন্দ নিন।</p>
+    <div class="btns">
+      <a class="btn primary" href="#download"><svg class="i"><use href="#i-down"/></svg>ডাউনলোড করুন</a>
+      <a class="btn outline" href="/d"><svg class="i"><use href="#i-tv"/></svg>TV শর্ট-কোড প্যানেল</a>
+    </div>
+  </section>
+
+  <div class="note rv"><svg class="i"><use href="#i-shield"/></svg><span>ZUBRO TV নিজে কোনো মুভি রাখে না বা আপলোড করে না — শুধু আপনার ISP যে সার্ভারগুলো দেয় এবং অনুমোদিত প্লেলিস্টগুলো সুন্দর করে সাজিয়ে দেখায়।</span></div>
+
+  <footer>
+    <span>© ZUBRO TV · ওপেন সোর্স (AGPL-3.0) · <a href="/d">TV Code</a> · <a href="https://github.com/jubayer4455/zubro-tv" target="_blank" rel="noopener">GitHub</a> · <a href="/admin">Admin</a></span>
+    <span>বাংলাদেশে তৈরি <span class="heart">❤</span></span>
   </footer>
 </main>
 
-<!-- Review Submission Modal -->
 <div class="modal" id="rmodal" role="dialog" aria-modal="true" aria-labelledby="rtitle">
   <div class="sheet">
     <button class="x" type="button" id="rclose" aria-label="বন্ধ করুন">×</button>
     <form id="rform" novalidate>
       <h3 id="rtitle">আপনার রিভিউ দিন</h3>
-      <p class="hint" style="font-size:14.5px">আপনার নাম, ISP আর অভিজ্ঞতা সাইটে দেখানো হবে।</p>
+      <p class="hint" style="font-size:15px">আপনার নাম, ISP আর অভিজ্ঞতা সাইটে দেখানো হবে।</p>
       <div class="fld"><label>কয়টা তারা দেবেন?</label><div class="stars" id="stars"><button type="button" data-v="1" aria-label="১ তারা">★</button><button type="button" data-v="2" aria-label="২ তারা">★</button><button type="button" data-v="3" aria-label="৩ তারা">★</button><button type="button" data-v="4" aria-label="৪ তারা">★</button><button type="button" data-v="5" aria-label="৫ তারা">★</button></div></div>
       <div class="fld"><label for="rname">আপনার নাম</label><input id="rname" maxlength="40" autocomplete="name" placeholder="যেমন: রহিম উদ্দিন" /></div>
       <div class="fld"><label for="risp">আপনার ইন্টারনেট (ISP)</label><input id="risp" maxlength="60" placeholder="যেমন: Dot Internet, Amber IT, Link3" /></div>
@@ -864,32 +706,66 @@
       </div>
       <input class="hp" id="rweb" tabindex="-1" autocomplete="off" aria-hidden="true" />
       <p class="ferr" id="rerr"></p>
-      <button class="btn btn-primary" type="submit" id="rsend" style="width:100%;margin-top:8px">রিভিউ পাঠান</button>
+      <button class="btn primary" type="submit" id="rsend" style="width:100%;justify-content:center;margin-top:4px">পাঠান</button>
     </form>
     <div class="done" id="rdone" style="display:none">
       <div class="ok">✓</div>
       <h3>ধন্যবাদ! 🙏</h3>
-      <p style="color:var(--muted);margin-top:6px">আপনার রিভিউ পেয়েছি। অনুমোদনের পর সাইটে দেখা যাবে।</p>
-      <button class="btn btn-secondary btn-sm" type="button" id="rok" style="margin-top:16px">ঠিক আছে</button>
+      <p class="sub" style="margin:8px auto 0">আপনার রিভিউ পেয়েছি। অনুমোদনের পর সাইটে দেখা যাবে।</p>
+      <button class="btn outline" type="button" id="rok" style="margin-top:18px">ঠিক আছে</button>
     </div>
   </div>
 </div>
-
 <div class="toast" id="toast"><svg class="i"><use href="#i-check"/></svg><span id="toastTxt">লিংক কপি হয়েছে</span></div>
 
 <script>
 (function(){
+  document.body.classList.remove('no-js');
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var bn='০১২৩৪৫৬৭৮৯';
   function toBn(n){return String(n).replace(/\d/g,function(d){return bn[d];});}
   var esc=function(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
   var host = location.host || 'zubrotv.vercel.app';
+
+  // crisp cinema poster cards for TV & phone mockups
+  var pal=[
+    ['#059669','#022c22','#6ee7b7','HD'],['#2563eb','#0f172a','#93c5fd','4K'],
+    ['#e11d48','#1f0913','#fda4af','LIVE'],['#d97706','#271305','#fde68a','8.9★'],
+    ['#7c3aed','#170b2e','#ddd6fe','NEW'],['#0891b2','#06202a','#a5f3fc','BDIX'],
+    ['#db2777','#24091a','#fbcfe8','9.1★'],['#4f46e5','#0e1129','#c7d2fe','DUAL']
+  ];
+  var titles=['নীল দিগন্ত','রাতের ট্রেন','টি স্পোর্টস','অচেনা শহর','তারার দেশ','পাহাড়ি পথ','সমুদ্র অভিযান','লাল ঘুড়ি','মেঘের বাড়ি','বনের রাজা'];
+  function poster(i){
+    var c=pal[i%pal.length], t=titles[i%titles.length], id='p'+i+'_'+Math.random().toString(36).slice(2,5);
+    return '<svg viewBox="0 0 80 108" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+c[0]+'"/><stop offset="1" stop-color="'+c[1]+'"/></linearGradient></defs>'+
+      '<rect width="80" height="108" fill="url(#'+id+')"/>'+
+      '<circle cx="58" cy="26" r="16" fill="'+c[2]+'" opacity=".22"/>'+
+      '<path d="M0 80 L26 54 L46 70 L62 56 L80 76 L80 108 L0 108 Z" fill="#000" opacity=".42"/>'+
+      '<rect x="6" y="6" width="28" height="13" rx="4" fill="#000" opacity=".6"/><text x="20" y="15.5" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="8" fill="'+c[2]+'">'+c[3]+'</text>'+
+      '<rect y="82" width="80" height="26" fill="#000" opacity=".55"/><text x="40" y="99" text-anchor="middle" font-family="Hind Siliguri,sans-serif" font-weight="700" font-size="10.5" fill="#fff">'+t+'</text></svg>';
+  }
+  document.querySelectorAll('[data-tiles]').forEach(function(t,k){
+    var n=+t.dataset.tiles, h='';
+    for(var r=0;r<2;r++)for(var i=0;i<n;i++)h+='<b>'+poster(i*3+k*2)+'</b>';
+    t.innerHTML=h;
+  });
+
+  // Pause hero & review marquees when off-screen for zero idle CPU/GPU usage
+  var heroStage=document.getElementById('heroStage');
+  if('IntersectionObserver' in window && heroStage){
+    var animIo=new IntersectionObserver(function(es){
+      es.forEach(function(e){e.target.classList.toggle('paused',!e.isIntersecting);});
+    });
+    animIo.observe(heroStage);
+    window.__animIo=animIo;
+  }
 
   function showToast(txt){
     var toast=document.getElementById('toast');
     document.getElementById('toastTxt').textContent=txt;
     toast.classList.add('show');
     clearTimeout(window.__tTimer);
-    window.__tTimer=setTimeout(function(){toast.classList.remove('show');},2300);
+    window.__tTimer=setTimeout(function(){toast.classList.remove('show');},2200);
   }
   function copyText(str, okMsg){
     if(navigator.clipboard&&navigator.clipboard.writeText){
@@ -902,41 +778,7 @@
     t.remove();showToast(okMsg);
   }
 
-  // Interactive Device Setup Switcher + Auto OS Detection
-  var tabs = document.querySelectorAll('#deviceTabs .dtab');
-  var panes = document.querySelectorAll('.dpane[data-pane]');
-  function selectDevice(dev){
-    tabs.forEach(function(t){t.classList.toggle('active', t.dataset.dev === dev);});
-    panes.forEach(function(p){p.classList.toggle('active', p.dataset.pane === dev);});
-  }
-  document.getElementById('deviceTabs').addEventListener('click', function(e){
-    var b = e.target.closest('button[data-dev]');
-    if(b) selectDevice(b.dataset.dev);
-  });
-
-  var ua = navigator.userAgent || '';
-  var detected =
-    /Web0S|webOS|Tizen|SMART-TV|SmartTV/i.test(ua) ? (/Tizen|Web0S|webOS/i.test(ua) ? 'samsunglg' : 'smarttv') :
-    /iPhone|iPad|iPod/i.test(ua) ? 'smarttv' :
-    /Android/i.test(ua) ? (/TV|BRAVIA|AFT|MiBOX|Chromecast/i.test(ua) ? 'androidtv' : 'android') :
-    /Mac/i.test(ua) ? 'samsunglg' :
-    /Win/i.test(ua) ? 'windows' : 'androidtv';
-
-  selectDevice(detected);
-  var recTab = document.querySelector('.dtab[data-dev="'+detected+'"]');
-  if(recTab) recTab.classList.add('recommended');
-
-  var heroBtnTxt = document.getElementById('heroMainDlTxt');
-  var labels = {
-    android: 'Android অ্যাপ নামান (.apk)',
-    androidtv: 'Android TV ইনস্টল গাইড ও APK',
-    windows: 'Windows PC অ্যাপ নামান',
-    smarttv: 'Smart TV ও ফোনে চালানোর নিয়ম',
-    samsunglg: 'TV ও Mac ভার্সন নামান'
-  };
-  if(heroBtnTxt && labels[detected]) heroBtnTxt.textContent = labels[detected];
-
-  // Dynamic Short-Code & Site Announcement from /v1/config
+  // Dynamic Config & Short-Code Loader
   var primaryShortUrl = 'https://' + host + '/77245';
   fetch('/v1/config').then(function(r){return r.json();}).then(function(cfg){
     if(!cfg)return;
@@ -944,9 +786,11 @@
     primaryShortUrl = 'https://' + host + '/' + code;
     document.getElementById('navCode').textContent = code;
     document.getElementById('heroCode').textContent = code;
+    document.getElementById('boxCode').textContent = code;
+    document.getElementById('cardAndCode').textContent = code;
+    document.getElementById('shortLinkTxt').textContent = host + '/' + code;
+    document.getElementById('stepShortUrl').textContent = host + '/' + code;
     document.getElementById('homeCodeIn').value = code;
-    document.querySelectorAll('.js-code').forEach(function(el){el.textContent = code;});
-    document.querySelectorAll('.js-shorturl').forEach(function(el){el.textContent = host + '/' + code;});
     if(cfg.aftvCode){
       document.getElementById('aftvExtra').innerHTML = 'অফিসিয়াল Downloader কোড: <b style="color:#4ade80">' + esc(cfg.aftvCode) + '</b> · অথবা <b style="color:#fff">' + esc(host) + '/apk</b>';
     }
@@ -960,12 +804,18 @@
     copyText(primaryShortUrl, 'TV ডাউনলোড লিংক কপি হয়েছে ✓');
   });
 
-  // Short-Code direct download form
+  // Homepage interactive short-code downloader form
+  document.getElementById('homeCodeChips').addEventListener('click',function(e){
+    var b=e.target.closest('button[data-c]');
+    if(!b)return;
+    document.getElementById('homeCodeIn').value=b.dataset.c;
+    document.getElementById('homeCodeMsg').textContent='কোড '+b.dataset.c+' বেছে নেওয়া হয়েছে — "নামান" চাপুন';
+  });
   document.getElementById('homeCodeForm').addEventListener('submit',function(e){
     e.preventDefault();
     var c=(document.getElementById('homeCodeIn').value||'').replace(/\D/g,'');
     var msg=document.getElementById('homeCodeMsg');
-    if(c.length<3){msg.style.color='#fda4af';msg.textContent='কমপক্ষে ৩ সংখ্যার শর্ট-কোড দিন (যেমন: 77245)';return;}
+    if(c.length<3){msg.style.color='#fda4af';msg.textContent='কমপক্ষে ৩ সংখ্যার শর্ট-কোড দিন';return;}
     msg.style.color='#86efac';msg.textContent='কোড যাচাই করে ডাউনলোড শুরু হচ্ছে…';
     fetch('/v1/code/'+encodeURIComponent(c)).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j};});}).then(function(x){
       if(!x.ok||!x.j.ok){msg.style.color='#fda4af';msg.textContent='এই কোডটি পাওয়া যায়নি (Android TV কোড: 77245)';return;}
@@ -974,65 +824,119 @@
     }).catch(function(){location.href='/d/'+encodeURIComponent(c);});
   });
 
-  // Live ISP & BDIX Server Count Pill
+  // Fast ISP + Directory count
   function getJ(u){return fetch(u).then(function(r){if(!r.ok)throw r;return r.json();});}
   var ispText=document.getElementById('isp-text');
   Promise.all([getJ('/v1/whoami'),getJ('/v1/servers')]).then(function(res){
-    var me=res[0], list=res[1].servers||[];
+    var me=res[0], list=res[1].servers||[], total=document.getElementById('total');
     window.__isp=(me.isp||'').replace(/\b(Limited|Ltd\.?)\b/gi,'').trim();
+    if(list.length>100){total.dataset.count=list.length;total.dataset.suffix='';if(total.textContent!=='0')total.textContent=toBn(list.length);}
     var mine=list.filter(function(s){return (s.reach||[]).some(function(r){return +r.asn===+me.asn&&r.ok>0;});}).length;
     var isp=(me.isp||'').replace(/\b(Limited|Ltd\.?|Communications?|Bangladesh|BD|Network|Online)\b/gi,'').replace(/\s+/g,' ').trim()||me.isp;
-    if(me.country!=='BD') ispText.innerHTML='১০০% ফ্রি ও বিজ্ঞাপনহীন · <b>'+toBn(Math.max(list.length,1000))+'+</b> BDIX সার্ভার ও ৬০০+ Live TV';
-    else if(mine>0) ispText.innerHTML='আপনার ISP: <b>'+esc(isp)+'</b> ('+toBn(mine)+'টি লোকাল সার্ভার ও ৬০০+ Live TV রেডি)';
-    else ispText.innerHTML='আপনার ISP: <b>'+esc(isp)+'</b> · BDIX অটো-স্ক্যান ও ৬০০+ Live TV রেডি';
-  }).catch(function(){
-    ispText.innerHTML='১০০% ফ্রি ও বিজ্ঞাপনহীন · <b>১০০০+</b> BDIX সার্ভার ও <b>৬০০+</b> Live TV';
+    if(me.country!=='BD') ispText.innerHTML='বাংলাদেশের ISP-তে চলে · <b>'+toBn(Math.max(list.length,1000))+'+</b> সার্ভার';
+    else if(mine>0) ispText.innerHTML='<b>'+esc(isp)+'</b> · '+toBn(mine)+'টি সার্ভার রেডি';
+    else ispText.innerHTML='<b>'+esc(isp)+'</b> · BDIX অটো-স্ক্যান রেডি';
+  }).catch(function(){ispText.innerHTML='তালিকায় <b>'+toBn(1000)+'+</b> BDIX সার্ভার';});
+
+  // Bangla grapheme-safe typewriter
+  var words=['মুভি ও সিরিজ','লাইভ টিভি','খেলার চ্যানেল','অ্যানিমে ও কার্টুন','বাংলা নাটক'];
+  var typed=document.getElementById('typed'), typer=typed.parentNode;
+  var seg=window.Intl&&Intl.Segmenter?new Intl.Segmenter('bn',{granularity:'grapheme'}):null;
+  function letters(w){return seg?Array.from(seg.segment(w),function(x){return x.segment;}):Array.from(w);}
+  if(!reduce){
+    var wi=0, li=letters(words[0]).length, del=false;
+    (function tick(){
+      var l=letters(words[wi]), wait;
+      if(!del){
+        typed.textContent=l.slice(0,li).join('');
+        if(li<l.length){li++;wait=95;typer.classList.add('busy');}
+        else{del=true;wait=2000;typer.classList.remove('busy');}
+      }else{
+        typer.classList.add('busy');
+        if(li>0){li--;typed.textContent=l.slice(0,li).join('')||'\u200b';wait=48;}
+        else{del=false;wi=(wi+1)%words.length;wait=260;}
+      }
+      setTimeout(tick,wait);
+    })();
+  }
+
+  function count(el){
+    var end=+el.dataset.count, suf=el.dataset.suffix||'', t0=null, dur=1300;
+    if(reduce){el.textContent=toBn(end)+suf;return;}
+    function step(ts){t0=t0||ts;var p=Math.min((ts-t0)/dur,1);el.textContent=toBn(Math.round(end*(1-Math.pow(1-p,3))))+suf;if(p<1)requestAnimationFrame(step);}
+    requestAnimationFrame(step);
+  }
+
+  var io=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(!e.isIntersecting)return;
+      var el=e.target, sib=[].filter.call(el.parentNode.children,function(x){return x.classList.contains('rv');});
+      el.style.transitionDelay=Math.min(sib.indexOf(el),5)*60+'ms';
+      el.classList.add('in');
+      el.querySelectorAll('[data-count]').forEach(count);
+      if(el.dataset.count)count(el);
+      io.unobserve(el);
+    });
+  },{threshold:.1});
+  document.querySelectorAll('.rv').forEach(function(el){io.observe(el);});
+
+  // rAF-throttled card spotlight (zero layout thrash)
+  document.querySelectorAll('.card').forEach(function(c){
+    var pend=false, lx=0, ly=0;
+    c.addEventListener('pointermove',function(e){
+      lx=e.clientX; ly=e.clientY;
+      if(pend)return;
+      pend=true;
+      requestAnimationFrame(function(){
+        pend=false;
+        var r=c.getBoundingClientRect();
+        c.style.setProperty('--mx',(lx-r.left)+'px');
+        c.style.setProperty('--my',(ly-r.top)+'px');
+      });
+    },{passive:true});
   });
 
-  // Copy Stremio Addon URL
-  var sbtn=document.getElementById('copy'), surl='https://zubrotv.vercel.app/stremio/manifest.json';
-  sbtn.addEventListener('click',function(){
-    sbtn.querySelector('span').textContent='কপি হয়েছে ✓';
-    copyText(surl, 'Stremio অ্যাডঅন লিংক কপি হয়েছে ✓');
-    setTimeout(function(){sbtn.querySelector('span').textContent='অ্যাডঅন লিংক কপি';},2200);
-  });
+  var nav=document.getElementById('top');
+  addEventListener('scroll',function(){nav.classList.toggle('scrolled',scrollY>10);},{passive:true});
 
-  // Reviews Loader & Modal
+  var ua=navigator.userAgent, os=/Web0S|webOS/i.test(ua)?'lg':/Tizen|SMART-TV|SmartTV/i.test(ua)?'tv':/iPhone|iPad|iPod/i.test(ua)?'ios':/Android/i.test(ua)?'android':/Mac/i.test(ua)?'mac':/Win/i.test(ua)?'windows':'';
+  var rec=os&&document.querySelector('[data-os="'+os+'"]');
+  if(rec)rec.classList.add('rec');
+
+  // Reviews
   var REV_API='/v1/reviews';
-  var avCols=['#16a34a','#0891b2','#7c3aed','#d97706','#2563eb','#db2777'];
-  function starStr(n){var r=Math.round(n);return '★★★★★'.slice(0,r)+'<span style="color:rgba(255,255,255,.18)">'+'★★★★★'.slice(0,5-r)+'</span>';}
+  var esc=function(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
+  var avCols=['#16a34a','#e11d48','#d97706','#7c3aed','#0891b2','#db2777','#2563eb'];
+  function starStr(n){var r=Math.round(n);return '★★★★★'.slice(0,r)+'<span style="color:#ffffff2e">'+'★★★★★'.slice(0,5-r)+'</span>';}
   function ago(ms){var d=Math.floor((Date.now()-ms)/86400000);return d<1?'আজ':d<30?toBn(d)+' দিন আগে':d<365?toBn(Math.floor(d/30))+' মাস আগে':toBn(Math.floor(d/365))+' বছর আগে';}
   function rcard(r,i){
-    return '<div class="rcard"><div><div class="st">'+starStr(r.rating)+'</div><p>'+esc(r.body)+'</p></div><div class="who"><span class="av" style="background:'+avCols[i%avCols.length]+'">'+esc(Array.from(r.name||'?')[0]||'?')+'</span><div><b>'+esc(r.name)+'</b><small>'+(r.isp?esc(r.isp)+' · ':'')+ago(r.created)+'</small></div></div></div>';
+    return '<div class="rcard"><div class="st">'+starStr(r.rating)+'</div><p>'+esc(r.body)+'</p><div class="who"><span class="av" style="background:'+avCols[i%avCols.length]+'">'+esc([...r.name][0]||'?')+'</span><div><b>'+esc(r.name)+'</b><small>'+(r.isp?esc(r.isp)+' · ':'')+ago(r.created)+'</small></div></div></div>';
   }
   function showReviews(d){
     var box=document.getElementById('rlist'), list=(d&&d.reviews)||[];
-    if(!list.length){
-      box.innerHTML='<div class="rempty"><h3 style="font-size:19px;color:#fff">এখনো কোনো রিভিউ যোগ হয়নি</h3><p style="margin-top:4px">ZUBRO TV ব্যবহার করে কেমন লাগলো? প্রথম রিভিউটি আপনিই দিন!</p></div>';
-      return;
-    }
+    if(!list.length){box.innerHTML='<div class="rempty"><span class="big">⭐</span><h3 style="margin-top:6px">এখনো কোনো রিভিউ নেই</h3><p>প্রথম রিভিউটা আপনিই দিন!</p></div>';return;}
     document.getElementById('score').style.display='flex';
     document.getElementById('avg').textContent=toBn(d.average);
     document.getElementById('avgStars').innerHTML=starStr(d.average);
     document.getElementById('cnt').textContent=toBn(d.count)+'টি রিভিউ';
-    box.innerHTML='<div class="rgrid">'+list.slice(0,9).map(rcard).join('')+'</div>';
+    if(list.length<4||reduce){box.innerHTML='<div class="rgrid">'+list.map(rcard).join('')+'</div>';return;}
+    var half=Math.ceil(list.length/2), rows=list.length>=8?[list.slice(0,half),list.slice(half)]:[list];
+    box.innerHTML='<div class="marquee" id="revMarq">'+rows.map(function(r,k){var h=r.map(function(x,i){return rcard(x,i+k*3);}).join('');return '<div class="mrow'+(k?' rev':'')+'" style="--dur:'+Math.max(25,r.length*8)+'s">'+h+h+'</div>';}).join('')+'</div>';
+    if(window.__animIo && document.getElementById('revMarq')) window.__animIo.observe(document.getElementById('revMarq'));
   }
   fetch(REV_API).then(function(r){return r.json();}).then(showReviews).catch(function(){showReviews(null);});
 
   var modal=document.getElementById('rmodal'), form=document.getElementById('rform'), rating=0, ctype='phone';
   var ph={phone:['01XXXXXXXXX','tel'],email:['you@gmail.com','email'],fb:['facebook.com/আপনার-প্রোফাইল','url']};
-  function openModal(){
-    modal.classList.add('open');document.body.style.overflow='hidden';
+  function openModal(){modal.classList.add('open');document.body.style.overflow='hidden';
     if(localStorage.getItem('zubrotv:reviewed')){form.style.display='none';document.getElementById('rdone').style.display='block';}
-    var ispIn=document.getElementById('risp'); if(!ispIn.value&&window.__isp)ispIn.value=window.__isp;
-  }
+    var ispIn=document.getElementById('risp'); if(!ispIn.value&&window.__isp)ispIn.value=window.__isp;}
   function closeModal(){modal.classList.remove('open');document.body.style.overflow='';}
   document.getElementById('openReview').addEventListener('click',openModal);
   document.getElementById('rclose').addEventListener('click',closeModal);
   document.getElementById('rok').addEventListener('click',closeModal);
   modal.addEventListener('click',function(e){if(e.target===modal)closeModal();});
   addEventListener('keydown',function(e){if(e.key==='Escape')closeModal();});
-
   var starBtns=document.querySelectorAll('#stars button');
   function paint(n){starBtns.forEach(function(b){b.classList.toggle('on',+b.dataset.v<=n);});}
   starBtns.forEach(function(b){
@@ -1056,7 +960,15 @@
       if(x.s===200){localStorage.setItem('zubrotv:reviewed','1');form.style.display='none';document.getElementById('rdone').style.display='block';return;}
       var m={contact:'মোবাইল নম্বর (01…), ইমেইল বা ফেসবুক প্রোফাইলের লিংক ঠিকমতো লিখুন',already:'এই নম্বর/ইমেইল/ফেসবুক দিয়ে আগেই রিভিউ দেওয়া হয়েছে — ধন্যবাদ!',name:'আপনার নাম লিখুন',text:'আপনার মতামত একটু লিখুন',rating:'তারা বেছে নিন'};
       err.textContent=m[x.j&&x.j.error]||'পাঠানো গেল না, একটু পরে আবার চেষ্টা করুন';
-    }).catch(function(){err.textContent='ইন্টারনেট দেখে আবার চেষ্টা করুন';}).then(function(){send.disabled=false;send.textContent='রিভিউ পাঠান';});
+    }).catch(function(){err.textContent='ইন্টারনেট দেখে আবার চেষ্টা করুন';}).then(function(){send.disabled=false;send.textContent='পাঠান';});
+  });
+
+  // Copy Stremio addon link
+  var sbtn=document.getElementById('copy'), surl=document.getElementById('addon-url').textContent;
+  sbtn.addEventListener('click',function(){
+    sbtn.classList.add('copied');sbtn.querySelector('span').textContent='কপি হয়েছে ✓';
+    copyText(surl, 'Stremio লিংক কপি হয়েছে ✓');
+    setTimeout(function(){sbtn.classList.remove('copied');sbtn.querySelector('span').textContent='লিংক কপি করুন';},2200);
   });
 })();
 </script>
