@@ -66,7 +66,7 @@ function StremioCard() {
 }
 
 /** Settings → "সংযোগ পরীক্ষা": which internet services this device can reach (covers, movie info, phone pairing). */
-const CHECKS: { name: string; url: string; img?: boolean }[] = [
+const ALL_CHECKS: { name: string; url: string; img?: boolean }[] = [
   { name: 'Movie info (https)', url: 'https://v3-cinemeta.strem.io/manifest.json' },
   { name: 'Movie info (http)', url: 'http://v3-cinemeta.strem.io/manifest.json' },
   { name: 'Covers (https)', url: 'https://image.tmdb.org/t/p/w92/pB8BM7pdSp6B6Ih7QZ4DrQ3PmJK.jpg', img: true },
@@ -74,6 +74,7 @@ const CHECKS: { name: string; url: string; img?: boolean }[] = [
   { name: 'ZUBRO TV directory (https)', url: 'https://zubrotv.vercel.app/v1/whoami' },
   { name: 'ZUBRO TV directory (http)', url: 'http://zubrotv.vercel.app/v1/whoami' },
 ];
+const CHECKS = typeof location !== 'undefined' && location.protocol === 'https:' ? ALL_CHECKS.filter((c) => c.url.startsWith('https://')) : ALL_CHECKS;
 function checkOne(c: { url: string; img?: boolean }): Promise<boolean> {
   return new Promise((ok) => {
     const done = (v: boolean) => (clearTimeout(timer), ok(v));
@@ -214,6 +215,21 @@ export function SettingsPage() {
     <Zone className="mx-auto max-w-2xl space-y-8 px-4 pb-16 pt-6 md:pt-10">
       <h1 className="text-3xl font-black md:text-4xl">{t('settings')}</h1>
       <HubTvCard />
+      <Card>
+        <h3 className="text-sm font-semibold uppercase tracking-widest text-bd-green">
+          {lang === 'bn' ? '⚡ পারফরম্যান্স ও স্পিড' : '⚡ Performance & Speed'}
+        </h3>
+        <Toggle
+          on={!!s.turboMode}
+          onPress={() => settings.set({ turboMode: !s.turboMode })}
+          label={lang === 'bn' ? 'টার্বো স্মুথ মোড (ল্যাগ ও হ্যাং মুক্ত)' : 'Turbo Smooth Mode (Zero-Lag)'}
+          sub={
+            lang === 'bn'
+              ? 'ভারী ব্লার, শ্যাডো ও ব্যাকগ্রাউন্ড অ্যানিমেশন বন্ধ রেখে টিভি, কম র‍্যামের ফোন ও পিসিতে রকেটের মতো ফাস্ট চালায়।'
+              : 'Disables heavy blurs, shadows & background motion for ultra-fast 60fps navigation on TVs, phones, and PCs.'
+          }
+        />
+      </Card>
       <Card>
         <h3 className="text-sm font-semibold uppercase tracking-widest text-white/50">{t('language')}</h3>
         <div className="flex gap-2">

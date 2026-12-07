@@ -5,6 +5,7 @@
  *   3. scan working servers in the background, newest first
  *   4. merge everything into one catalog and fetch posters/info for what's on screen
  */
+import { startTransition } from 'react';
 import {
   buildCatalog,
   buildRows,
@@ -23,18 +24,20 @@ import {
   type MediaFile,
   type Meta,
   type RawItem,
+  type Row,
   type ServerEntry,
   type Title,
 } from '@janala/core';
+import type { WorkerReq, WorkerRes } from './catalog.worker';
 import { db } from './db';
 import { directory, directoryBase } from './directory';
 import { settings } from './settings';
 import { knownServers, probeAll } from './discover';
 import { fetchMeta } from './meta';
 import { httpClient } from './http';
-import { isOldEngine } from './platform';
+import { isOldEngine, platform } from './platform';
 import { shareChannels, shareFromPhone } from './shelf';
-import { useStore, toast, type Progress } from './store';
+import { indexProgressByTitle, useStore, toast, type Progress } from './store';
 import { t } from './i18n';
 
 const ctx = (): Ctx => ({ http: httpClient() });
@@ -55,13 +58,53 @@ function enabledServers() {
   return useStore.getState().servers.filter((s) => s.enabled !== false);
 }
 
+let catalogWorker: Worker | null | false = null;
+let workerJobId = 0;
+
+function getCatalogWorker(): Worker | null {
+  if (catalogWorker === false) return null;
+  if (catalogWorker) return catalogWorker;
+  if (typeof Worker === 'undefined') {
+    catalogWorker = false;
+    return null;
+  }
+  try {
+    const w = new Worker(new URL('./catalog.worker.ts', import.meta.url), { type: 'module' });
+    w.onmessage = (e: MessageEvent<WorkerRes>) => {
+      const { id, catalog, rows } = e.data;
+      if (id !== workerJobId) return; // superseded by newer rebuild
+      applyCatalogResult(catalog, rows);
+    };
+    w.onerror = () => {
+      catalogWorker = false;
+    };
+    catalogWorker = w;
+    return w;
+  } catch {
+    catalogWorker = false;
+    return null;
+  }
+}
+
+let snapshotTimer: ReturnType<typeof setTimeout> | null = null;
+function applyCatalogResult(catalog: Title[], rows: Row[]) {
+  startTransition(() => {
+    useStore.setState({ catalog, rows });
+  });
+  queueMeta(rows.flatMap((r) => r.items.slice(0, 16)));
+  if (rows.length) {
+    if (snapshotTimer) clearTimeout(snapshotTimer);
+    snapshotTimer = setTimeout(() => {
+      const compact: Row[] = rows.map((r) => ({ ...r, items: r.items.slice(0, 20) }));
+      void db.set('home-snapshot', compact);
+    }, 2000);
+  }
+}
+
 function rebuild() {
   const live = new Set(enabledServers().filter((s) => s.reachable !== false).map((s) => s.id));
   const all: RawItem[] = [];
   for (const [id, list] of items) if (live.has(id)) for (const it of list) all.push(it);
-  const known = new Map<string, Meta>();
-  for (const [k, v] of metas) if (v) known.set(k, v);
-  const catalog = buildCatalog(all, known);
   const p = useStore.getState().progress;
   const continueKeys = Object.entries(p)
     .filter(([, v]) => v.pos > 60 && v.pos < v.dur * 0.93)
@@ -70,9 +113,34 @@ function rebuild() {
   const watched = Object.entries(p)
     .filter(([, v]) => v.pos > 120)
     .map(([k]) => k.split('|')[0]);
-  const rows = buildRows(catalog, { trending: trendingIds, continueKeys: [...new Set(continueKeys)], pin: settings.get().pinRows, watched: [...new Set(watched)] });
-  useStore.setState({ catalog, rows });
-  queueMeta(rows.flatMap((r) => r.items.slice(0, 18)));
+  const pin = settings.get().pinRows;
+
+  const w = all.length >= 250 ? getCatalogWorker() : null;
+  if (w) {
+    const id = ++workerJobId;
+    const knownList: [string, Meta][] = [];
+    for (const [k, v] of metas) if (v) knownList.push([k, v]);
+    const req: WorkerReq = {
+      id,
+      all,
+      metas: knownList,
+      opts: {
+        trending: [...trendingIds],
+        continueKeys: [...new Set(continueKeys)],
+        pin,
+        watched: [...new Set(watched)],
+      },
+    };
+    w.postMessage(req);
+    return;
+  }
+
+  workerJobId++;
+  const known = new Map<string, Meta>();
+  for (const [k, v] of metas) if (v) known.set(k, v);
+  const catalog = buildCatalog(all, known);
+  const rows = buildRows(catalog, { trending: trendingIds, continueKeys: [...new Set(continueKeys)], pin, watched: [...new Set(watched)] });
+  applyCatalogResult(catalog, rows);
 }
 
 function scheduleRebuild(ms = 800) {
@@ -318,6 +386,10 @@ export async function refresh(force = false) {
           return;
         }
         const target = s.roots?.[0] ? new URL(encodeURI(s.roots[0]), s.url).toString() : s.url;
+        if (platform() === 'web' && typeof location !== 'undefined' && location.protocol === 'https:' && !settings.get().hubUrl && target.startsWith('http://')) {
+          patchServer(s.id, { reachable: false });
+          return;
+        }
         const r = await probe(ctx(), target, 3500);
         patchServer(s.id, { reachable: r.ok, latencyMs: r.ms });
         results.push({ id: s.id, ok: r.ok, kind: s.kind });
@@ -354,19 +426,42 @@ let initialised = false;
 export async function init() {
   if (initialised) return; // must only ever run once per app start
   initialised = true;
-  const servers = (await db.get<ServerEntry[]>('servers')) ?? [];
-  useStore.setState({ servers });
-  const [m, prog] = await Promise.all([db.get<[string, Meta][]>('metas'), db.get<Record<string, Progress>>('progress')]);
-  metas = new Map(m ?? []);
-  useStore.setState({ progress: prog ?? {} });
+
+  // Phase 1: Ultra-fast cold-start (<40ms) — load lightweight snapshot, servers, progress & cached channels first!
+  const [savedServers, prog, snapshot] = await Promise.all([
+    db.get<ServerEntry[]>('servers'),
+    db.get<Record<string, Progress>>('progress'),
+    db.get<Row[]>('home-snapshot'),
+  ]);
+  const servers = savedServers ?? [];
+  const progress = prog ?? {};
   const channels: Channel[] = [];
   await Promise.all(
-    servers.map(async (s) => {
-      if (isLiveKind(s.kind)) channels.push(...((await db.get<Channel[]>('channels:' + s.id)) ?? []));
-      else items.set(s.id, newestFirst((await db.get<RawItem[]>('items:' + s.id)) ?? []));
-    }),
+    servers
+      .filter((s) => isLiveKind(s.kind) && s.enabled !== false)
+      .map(async (s) => {
+        channels.push(...((await db.get<Channel[]>('channels:' + s.id)) ?? []));
+      }),
   );
-  useStore.setState({ channels, ready: true });
+  useStore.setState({
+    servers,
+    progress,
+    progressByTitle: indexProgressByTitle(progress),
+    rows: snapshot ?? [],
+    channels,
+    ready: true,
+  });
+
+  // Phase 2: Hydrate full metadata & large VOD server libraries in the background without blocking first paint
+  const m = await db.get<[string, Meta][]>('metas');
+  metas = new Map(m ?? []);
+  await Promise.all(
+    servers
+      .filter((s) => !isLiveKind(s.kind))
+      .map(async (s) => {
+        items.set(s.id, newestFirst((await db.get<RawItem[]>('items:' + s.id)) ?? []));
+      }),
+  );
   // the PC app reads this to know whether it may share to the online Stremio addon
   let lastShare: boolean | undefined;
   const syncPrefs = () => {
@@ -457,6 +552,8 @@ let discovering = false;
 /** Try every known BDIX server; add the ones that answer on this connection. */
 export async function discover(force = false) {
   if (discovering) return;
+  // Hosted HTTPS web app cannot probe plain-http RFC1918 BDIX LAN addresses (browsers block Mixed Content)
+  if (platform() === 'web' && typeof location !== 'undefined' && location.protocol === 'https:' && !settings.get().hubUrl) return;
   // QA / dev runs against mock servers: don't probe the real internet unless asked
   if (!force && localStorage.getItem('janala:dev') === '1') return;
   const last = (await db.get<number>('discoveredAt')) ?? 0;
@@ -629,7 +726,10 @@ export async function freshChannelUrl(c: Channel): Promise<string> {
 
 let progressTimer: ReturnType<typeof setTimeout> | null = null;
 export function saveProgress(key: string, p: Progress, flush = false) {
-  useStore.setState((s) => ({ progress: { ...s.progress, [key]: p } }));
+  useStore.setState((s) => {
+    const nextProg = { ...s.progress, [key]: p };
+    return { progress: nextProg, progressByTitle: indexProgressByTitle(nextProg) };
+  });
   if (progressTimer) clearTimeout(progressTimer);
   const write = () => {
     progressTimer = null;

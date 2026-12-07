@@ -75,6 +75,12 @@ function niceAudio(label: string, lang: string, i: number) {
 
 type NativeAudio = { length: number; [i: number]: { label: string; language: string; enabled: boolean } };
 
+let hlsImportPromise: Promise<typeof import('hls.js')> | null = null;
+const loadHlsModule = () => (hlsImportPromise ??= import('hls.js'));
+if (typeof window !== 'undefined') {
+  setTimeout(() => void loadHlsModule().catch(() => {}), 1500);
+}
+
 /** <video> that plays files and HLS everywhere (hls.js where the browser can't). */
 export const Video = forwardRef<HTMLVideoElement | null, VideoProps>(function Video(
   { src, hls, startAt, autoPlay = true, className, style, rate = 1, stallMs = 20000, poster, subs, autoSub, onError, onTime, onPlaying, onState, onTracks, onMuted },
@@ -220,11 +226,27 @@ export const Video = forwardRef<HTMLVideoElement | null, VideoProps>(function Vi
       });
     const isHls = hls || /\.m3u8(\?|$)/i.test(src);
     if (isHls && !v.canPlayType('application/vnd.apple.mpegurl')) {
-      // hls.js (~400 KB) is downloaded only the first time someone plays a stream
-      import('hls.js').then(({ default: HlsCtor }) => {
+      loadHlsModule().then(({ default: HlsCtor }) => {
         if (cancelled) return;
         if (!HlsCtor.isSupported()) return onError?.('HLS not supported');
-        h = new HlsCtor({ enableWorker: true, lowLatencyMode: false, maxBufferLength: 30, renderTextTracksNatively: true });
+        h = new HlsCtor(
+          hls
+            ? {
+                // Tuned for <0.8s Instant Live TV Channel Zapping & low memory on TVs
+                enableWorker: true,
+                startFragPrefetch: true,
+                lowLatencyMode: false,
+                maxBufferLength: 12,
+                maxMaxBufferLength: 24,
+                backBufferLength: 10,
+                manifestLoadingTimeOut: 6500,
+                manifestLoadingMaxRetry: 1,
+                levelLoadingTimeOut: 6500,
+                fragLoadingTimeOut: 8000,
+                renderTextTracksNatively: true,
+              }
+            : { enableWorker: true, lowLatencyMode: false, maxBufferLength: 30, renderTextTracksNatively: true },
+        );
         hlsRef.current = h;
         h.loadSource(src);
         h.attachMedia(v);

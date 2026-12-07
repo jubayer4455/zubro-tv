@@ -1,4 +1,6 @@
 /** Small synchronous settings store (localStorage, safe on every TV). */
+import { isOldEngine, isTV } from './platform';
+
 export interface Settings {
   lang: 'bn' | 'en';
   shareServers: boolean;
@@ -7,7 +9,7 @@ export interface Settings {
   onboarded: boolean;
   directoryUrl: string;
   introSound: boolean;
-  /** Android: use the built-in ExoPlayer instead of the web player */
+  /** Android: use the built-in ExoPlayer/VLC instead of the web player */
   nativePlayer: boolean;
   /** Android player engine: VLC plays almost everything; ExoPlayer is the lighter fallback */
   playerEngine: 'vlc' | 'exo';
@@ -17,6 +19,8 @@ export interface Settings {
   subLang: string;
   /** play trailers / clips behind the hero and title pages */
   bgTrailer: boolean;
+  /** Turbo Smooth Mode: eliminates heavy blurs, shadows & background animations for zero-lag performance */
+  turboMode: boolean;
 }
 
 const DEFAULTS: Settings = {
@@ -31,6 +35,7 @@ const DEFAULTS: Settings = {
   pinRows: [],
   subLang: 'auto',
   bgTrailer: true,
+  turboMode: typeof navigator !== 'undefined' ? isTV() || isOldEngine() : false,
   directoryUrl: (import.meta.env.VITE_DIRECTORY_URL as string) || 'https://zubrotv.vercel.app',
 };
 

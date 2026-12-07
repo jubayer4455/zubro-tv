@@ -7,6 +7,7 @@
  */
 import { connectorFor, hasPersonalToken, titleKey, type RawItem, type ServerEntry, type StreamSource, type Title } from '@janala/core';
 import { db, onHub } from './db';
+import { directoryBase } from './directory';
 import { httpClient } from './http';
 import { isAndroid } from './platform';
 import { settings } from './settings';
@@ -42,7 +43,7 @@ export async function shareFromPhone(itemsOf: (id: string) => RawItem[]) {
   if (Date.now() - last < EVERY) return;
   busy = true;
   const cache = (await db.get<Record<string, Entry>>('shelf-cache')) ?? {};
-  const base = settings.get().directoryUrl.replace(/\/+$/, '');
+  const base = directoryBase();
   const http = httpClient();
   try {
     const byKey = new Map<string, Title>(useStore.getState().catalog.map((t) => [t.key, t]));
@@ -121,7 +122,7 @@ export async function shareChannels() {
   if (chBusy || settings.get().shareServers === false) return;
   if (Date.now() - Number(localStorage.getItem('janala:channels-at') || 0) < EVERY) return;
   chBusy = true;
-  const base = settings.get().directoryUrl.replace(/\/+$/, '');
+  const base = directoryBase();
   try {
     const chans = useStore.getState().channels;
     let sent = 0;

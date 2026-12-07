@@ -1,10 +1,12 @@
 import { byCategory, freshness } from '@janala/core';
 import { setFocus } from '@noriginmedia/norigin-spatial-navigation';
-import { useEffect, useMemo, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { Clapperboard, Radio, Server } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { TitleCard } from '../components/TitleCard';
-import { Chip, Zone } from '../components/ui';
-import { useLang } from '../lib/i18n';
+import { Button, Chip, Empty, Zone } from '../components/ui';
+import { canBrowseServers } from '../lib/http';
+import { t, useLang } from '../lib/i18n';
 import { useStore } from '../lib/store';
 
 const CATS: [string, string, string][] = [
@@ -25,6 +27,7 @@ const PAGE = 120;
 
 export function Browse() {
   const lang = useLang();
+  const nav = useNavigate();
   const { id = 'movies' } = useParams();
   const catalog = useStore((s) => s.catalog);
   const rows = useStore((s) => s.rows);
@@ -34,6 +37,7 @@ export function Browse() {
   const cat = params.get('cat') || 'all';
   const setCat = (k: string) => setParams(k === 'all' ? {} : { cat: k }, { replace: true });
   const [limit, setLimit] = useState(PAGE);
+  const moreRef = useRef<HTMLDivElement>(null);
   const type = id === 'movies' ? 'movie' : id === 'series' ? 'series' : undefined;
   const row = rows.find((r) => r.id === id);
   // a filter chosen on "Movies" must not stick when you open "Series"
@@ -68,7 +72,44 @@ export function Browse() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [list.length > 0]);
 
+  useEffect(() => {
+    const el = moreRef.current;
+    if (!el || limit >= list.length || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) setLimit((l) => Math.min(list.length, l + PAGE));
+      },
+      { rootMargin: '550px 0px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [limit, list.length]);
+
   const heading = type ? (type === 'movie' ? (lang === 'bn' ? 'মুভি' : 'Movies') : lang === 'bn' ? 'সিরিজ' : 'TV & Web Series') : lang === 'bn' ? row?.titleBn : row?.title;
+
+  if (!catalog.length && !canBrowseServers()) {
+    return (
+      <Empty
+        icon={<Clapperboard className="h-8 w-8" />}
+        title={lang === 'bn' ? 'লোকাল BDIX FTP মুভি ও সিরিজের জন্য Hub যুক্ত করুন' : 'Connect Local Hub for BDIX FTP Movies & Series'}
+        sub={
+          lang === 'bn'
+            ? 'ব্রাউজারের HTTPS সিকিউরিটির কারণে লোকাল FTP সার্ভার সরাসরি খোলে না। সেটিংস বা সার্ভার পেজ থেকে PC Hub যুক্ত করুন, অথবা সরাসরি লাইভ টিভি চ্যানেল দেখুন।'
+            : 'HTTPS browsers block direct LAN FTP connections. Connect a local PC Hub in Servers/Settings, or watch 600+ Live TV channels right now.'
+        }
+        action={
+          <Zone className="flex flex-wrap justify-center gap-3">
+            <Button autoFocus icon={<Radio className="h-5 w-5" />} onPress={() => nav('/live')}>
+              {lang === 'bn' ? 'লাইভ টিভি দেখুন' : 'Watch Live TV'}
+            </Button>
+            <Button variant="glass" icon={<Server className="h-5 w-5" />} onPress={() => nav('/servers')}>
+              {t('servers')}
+            </Button>
+          </Zone>
+        }
+      />
+    );
+  }
 
   return (
     <div className="px-4 pb-10 pt-6 md:px-12 md:pt-10">
@@ -89,7 +130,7 @@ export function Browse() {
         ))}
       </Zone>
       {list.length > limit && (
-        <div className="mt-8 flex justify-center">
+        <div ref={moreRef} className="mt-8 flex justify-center">
           <Chip onPress={() => setLimit(limit + PAGE)}>{lang === 'bn' ? 'আরও দেখুন' : 'Load more'}</Chip>
         </div>
       )}

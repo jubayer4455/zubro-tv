@@ -17,10 +17,10 @@ const web = join(root, 'apps/web/dist');
 const version = process.env.APP_VERSION || '1.0.0';
 if (!existsSync(join(web, 'index.html'))) throw new Error('build apps/web first');
 
-const MIN_HUB = 2;
-const MIN_NATIVE = 2;
+const MIN_HUB = 1;
+const MIN_NATIVE = 0;
 const HUB_LEVEL = 6;
-const ANDROID_LEVEL = 10;
+const ANDROID_LEVEL = 0;
 
 rmSync(out, { recursive: true, force: true });
 cpSync(join(root, 'site/static'), out, { recursive: true });

@@ -724,6 +724,7 @@
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var bn='০১২৩৪৫৬৭৮৯';
   function toBn(n){return String(n).replace(/\d/g,function(d){return bn[d];});}
+  var esc=function(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
   var host = location.host || 'zubrotv.vercel.app';
 
   // crisp cinema poster cards for TV & phone mockups
@@ -791,7 +792,7 @@
     document.getElementById('stepShortUrl').textContent = host + '/' + code;
     document.getElementById('homeCodeIn').value = code;
     if(cfg.aftvCode){
-      document.getElementById('aftvExtra').innerHTML = 'অফিসিয়াল Downloader কোড: <b style="color:#4ade80">' + cfg.aftvCode + '</b> · অথবা <b style="color:#fff">' + host + '/apk</b>';
+      document.getElementById('aftvExtra').innerHTML = 'অফিসিয়াল Downloader কোড: <b style="color:#4ade80">' + esc(cfg.aftvCode) + '</b> · অথবা <b style="color:#fff">' + esc(host) + '/apk</b>';
     }
     if(cfg.announcement){
       document.getElementById('liveNoticeTxt').textContent = cfg.announcement;
@@ -833,8 +834,8 @@
     var mine=list.filter(function(s){return (s.reach||[]).some(function(r){return +r.asn===+me.asn&&r.ok>0;});}).length;
     var isp=(me.isp||'').replace(/\b(Limited|Ltd\.?|Communications?|Bangladesh|BD|Network|Online)\b/gi,'').replace(/\s+/g,' ').trim()||me.isp;
     if(me.country!=='BD') ispText.innerHTML='বাংলাদেশের ISP-তে চলে · <b>'+toBn(Math.max(list.length,1000))+'+</b> সার্ভার';
-    else if(mine>0) ispText.innerHTML='<b>'+isp+'</b> · '+toBn(mine)+'টি সার্ভার রেডি';
-    else ispText.innerHTML='<b>'+isp+'</b> · BDIX অটো-স্ক্যান রেডি';
+    else if(mine>0) ispText.innerHTML='<b>'+esc(isp)+'</b> · '+toBn(mine)+'টি সার্ভার রেডি';
+    else ispText.innerHTML='<b>'+esc(isp)+'</b> · BDIX অটো-স্ক্যান রেডি';
   }).catch(function(){ispText.innerHTML='তালিকায় <b>'+toBn(1000)+'+</b> BDIX সার্ভার';});
 
   // Bangla grapheme-safe typewriter

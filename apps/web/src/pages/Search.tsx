@@ -1,31 +1,69 @@
-import { search } from '@janala/core';
+import { banglaToLatin, search, type Channel } from '@janala/core';
 import { Mic, Radio, Search as SearchIcon, X } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { TitleCard } from '../components/TitleCard';
 import { F, FocusWrap, Zone } from '../components/ui';
-import { toast, useStore } from '../lib/store';
-import { banglaToLatin } from '@janala/core';
 import { t, useLang } from '../lib/i18n';
+import { listen, setVoiceLang, VOICE_LANGS, voiceLang, voiceSupported, type VoiceLang } from '../lib/native';
 import { isTV } from '../lib/platform';
-import { listen, setVoiceLang, voiceLang, voiceSupported, VOICE_LANGS, type VoiceLang } from '../lib/native';
+import { toast, useStore } from '../lib/store';
+
+const chanKey = (c: Channel) => c.name.toLowerCase().replace(/[^a-z0-9ঀ-৿]/g, '') || `${c.serverId}|${c.id}`;
 
 export function Search() {
   useLang();
   const nav = useNavigate();
   const catalog = useStore((s) => s.catalog);
   const channels = useStore((s) => s.channels);
-  const [q, setQ] = useState(() => sessionStorage.getItem('q') ?? '');
+  const [q, setQ] = useState(() => {
+    try {
+      return sessionStorage.getItem('q') ?? '';
+    } catch {
+      return '';
+    }
+  });
+  const deferredQ = useDeferredValue(q);
   const [listening, setListening] = useState(false);
   const [vlang, setVlang] = useState<VoiceLang>(voiceLang());
   const input = useRef<HTMLInputElement>(null);
 
-  useEffect(() => sessionStorage.setItem('q', q), [q]);
-  const results = useMemo(() => search(catalog, q, 80), [catalog, q]);
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('q', q);
+    } catch {
+      /* no storage */
+    }
+  }, [q]);
+
+  const results = useMemo(() => search(catalog, deferredQ, 80), [catalog, deferredQ]);
   const chans = useMemo(() => {
-    const n = banglaToLatin(q).toLowerCase().replace(/[^a-z0-9]/g, '');
-    return n.length < 2 ? [] : channels.filter((c) => c.name.toLowerCase().replace(/[^a-z0-9]/g, '').includes(n)).slice(0, 12);
-  }, [channels, q]);
+    const raw = deferredQ.trim().toLowerCase().replace(/[^a-z0-9ঀ-৿]/g, '');
+    const lat = banglaToLatin(deferredQ).toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (raw.length < 2 && lat.length < 2) return [];
+    const seen = new Set<string>();
+    const out: Channel[] = [];
+    for (const c of channels) {
+      const k = chanKey(c);
+      if (seen.has(k)) continue;
+      if ((raw.length >= 2 && k.includes(raw)) || (lat.length >= 2 && k.includes(lat))) {
+        seen.add(k);
+        out.push(c);
+        if (out.length >= 16) break;
+      }
+    }
+    return out;
+  }, [channels, deferredQ]);
+
+  const openChannel = (c: Channel) => {
+    try {
+      localStorage.setItem('janala:live-cat', 'all');
+      localStorage.setItem('janala:live-last', chanKey(c));
+    } catch {
+      /* no storage */
+    }
+    nav('/live');
+  };
 
   const mic = async () => {
     setListening(true);
@@ -33,14 +71,12 @@ export function Search() {
       const said = await listen((partial) => setQ(partial), vlang);
       if (said) setQ(said);
     } catch {
-      // say so, instead of a button that seems to do nothing
       toast(t('voiceUnavailable'), 'err');
     } finally {
       setListening(false);
     }
   };
 
-  // TV remotes with a search / mic key
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'BrowserSearch' || e.key === 'Search' || e.keyCode === 84) {
@@ -53,7 +89,6 @@ export function Search() {
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  // TV: open the keyboard straight away, and say how to speak (Samsung keyboard: hold the remote's mic)
   useEffect(() => {
     if (!isTV()) return;
     const id = window.setTimeout(() => input.current?.focus(), 300);
@@ -81,7 +116,7 @@ export function Search() {
             className="w-full rounded-2xl border border-white/10 bg-white/5 py-4 pl-12 pr-12 text-lg outline-none placeholder:text-white/35 focus:border-white/40 focus:bg-white/10 md:text-xl"
           />
           {q && (
-            <button onClick={() => setQ('')} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-white/50 hover:bg-white/10">
+            <button type="button" onClick={() => setQ('')} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-white/50 hover:bg-white/10">
               <X className="h-5 w-5" />
             </button>
           )}
@@ -113,17 +148,23 @@ export function Search() {
       )}
 
       {chans.length > 0 && (
-        <Zone className="no-scrollbar mt-6 flex gap-2 overflow-x-auto">
+        <Zone className="no-scrollbar mt-6 flex gap-2 overflow-x-auto py-1">
           {chans.map((c) => (
-            <F key={c.serverId + c.id} onPress={() => nav('/live')} className="flex shrink-0 items-center gap-2 rounded-full bg-white/10 py-1.5 pl-1.5 pr-4 [&.is-focused]:bg-white [&.is-focused]:text-black">
-              <span className="grid h-8 w-8 place-items-center overflow-hidden rounded-full bg-white">{c.logo ? <img src={c.logo} alt="" className="h-6 w-6 object-contain" /> : <Radio className="h-4 w-4 text-black" />}</span>
+            <F
+              key={c.serverId + c.id}
+              onPress={() => openChannel(c)}
+              className="flex shrink-0 items-center gap-2 rounded-full bg-white/10 py-1.5 pl-1.5 pr-4 hover:bg-white/20 [&.is-focused]:bg-white [&.is-focused]:text-black"
+            >
+              <span className="grid h-8 w-8 place-items-center overflow-hidden rounded-full bg-white">
+                {c.logo ? <img src={c.logo} alt="" loading="lazy" className="h-6 w-6 object-contain" /> : <Radio className="h-4 w-4 text-black" />}
+              </span>
               <span className="text-sm font-semibold">{c.name}</span>
             </F>
           ))}
         </Zone>
       )}
 
-      {q && !results.length && !chans.length && <p className="mt-16 text-center text-white/50">{t('noResults')}</p>}
+      {deferredQ && !results.length && !chans.length && <p className="mt-16 text-center text-white/50">{t('noResults')}</p>}
       <Zone className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(7.4rem,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(9.4rem,1fr))] md:gap-4">
         {results.map((tt, i) => (
           <TitleCard key={tt.key} title={tt} index={i} />

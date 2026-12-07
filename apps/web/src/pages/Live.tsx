@@ -1,7 +1,7 @@
 import { isPrivateIPv4, type Channel } from '@janala/core';
 import { ExternalLink, Maximize2, Play, Radio, RefreshCw, Search, SkipForward, VolumeX, X } from 'lucide-react';
 import { setFocus } from '@noriginmedia/norigin-spatial-navigation';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Chip, Empty, F, FocusWrap, Zone } from '../components/ui';
 import { Video } from '../components/Video';
@@ -13,12 +13,30 @@ import { isAndroid, isTV, platform } from '../lib/platform';
 import { settings } from '../lib/settings';
 import { toast, useStore } from '../lib/store';
 
-function ChannelLogo({ c }: { c: Channel }) {
+const ChannelLogo = memo(function ChannelLogo({ c }: { c: Channel }) {
   const [bad, setBad] = useState(false);
   if (!c.logo || bad)
     return <span className="px-2 text-center text-sm font-black leading-tight text-black/75">{c.name.replace(/\b(HD|TV)\b/g, '').trim().slice(0, 14)}</span>;
-  return <img src={c.logo} alt="" loading="lazy" onError={() => setBad(true)} className="max-h-[80%] max-w-[85%] object-contain" />;
-}
+  return <img src={c.logo} alt="" loading="lazy" decoding="async" onError={() => setBad(true)} className="max-h-[80%] max-w-[85%] object-contain" />;
+});
+
+const ChannelGridCard = memo(function ChannelGridCard({ c, active, onSelect }: { c: Channel; active: boolean; onSelect: (ch: Channel) => void }) {
+  return (
+    <F
+      onPress={() => onSelect(c)}
+      className={`group flex flex-col items-center gap-2 rounded-2xl p-3 transition-transform duration-150 hover:-translate-y-0.5 ${
+        active ? 'bg-white/15 ring-2 ring-brand' : 'bg-white/5 hover:bg-white/10'
+      } [&.is-focused]:scale-105 [&.is-focused]:bg-white [&.is-focused]:text-black`}
+    >
+      <div className="grid aspect-video w-full place-items-center overflow-hidden rounded-xl bg-white">
+        <ChannelLogo c={c} />
+      </div>
+      <span className="line-clamp-1 text-center text-xs font-semibold">{c.name}</span>
+    </F>
+  );
+});
+
+const CH_PAGE = 84;
 
 const keyOf = (c: Channel) => c.name.toLowerCase().replace(/[^a-z0-9ঀ-৿]/g, '') || `${c.serverId}|${c.id}`;
 
@@ -43,6 +61,9 @@ export function Live() {
   const servers = useStore((s) => s.servers);
   const [syncing, setSyncing] = useState(false);
   const [query, setQuery] = useState('');
+  const deferredQuery = useDeferredValue(query);
+  const [visibleCount, setVisibleCount] = useState(CH_PAGE);
+  const moreRef = useRef<HTMLDivElement>(null);
   const [cat, setCatRaw] = useState(() => {
     try {
       return localStorage.getItem('janala:live-cat') || 'all';
@@ -119,13 +140,42 @@ export function Live() {
 
   const list = useMemo(() => {
     const byCat = cat === 'all' ? channels : channels.filter((c) => c.category === cat);
-    const q = query.trim().toLowerCase();
+    const q = deferredQuery.trim().toLowerCase();
     if (!q) return byCat;
     return byCat.filter((c) => c.name.toLowerCase().includes(q) || (c.category ?? '').toLowerCase().includes(q));
-  }, [channels, cat, query]);
+  }, [channels, cat, deferredQuery]);
 
-  const tune = async (c: Channel, alt = 0, proxied = false, again = false) => {
+  // Reset windowed render slice on filter/search change and progressively expand via IntersectionObserver
+  useEffect(() => {
+    setVisibleCount(CH_PAGE);
+  }, [cat, deferredQuery]);
+
+  useEffect(() => {
+    const el = moreRef.current;
+    if (!el || visibleCount >= list.length || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setVisibleCount((v) => Math.min(list.length, v + CH_PAGE));
+        }
+      },
+      { rootMargin: '480px 0px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [visibleCount, list.length]);
+
+  const requestedKey = useRef<string | null>((() => {
+    try {
+      return localStorage.getItem('janala:live-last');
+    } catch {
+      return null;
+    }
+  })());
+
+  const tune = async (c: Channel, alt = 0, proxied = false, again = false, fromUser = false) => {
     const key = keyOf(c);
+    if (fromUser) requestedKey.current = null;
     const pick = groups.get(key)?.[alt] ?? c;
     const n = attempt.current.n + 1;
     attempt.current = { key, alt, proxied, again, n };
@@ -164,7 +214,7 @@ export function Live() {
   const playNextChannel = () => {
     if (!list.length) return;
     const i = cur ? list.findIndex((x) => keyOf(x) === keyOf(cur)) : -1;
-    tune(list[(i + 1) % list.length]);
+    tune(list[(i + 1) % list.length], 0, false, false, true);
   };
 
   const openInVlc = async () => {
@@ -178,16 +228,18 @@ export function Live() {
   };
 
   useEffect(() => {
-    if (cur || !list[0]) return;
-    let last: string | null = null;
-    try {
-      last = localStorage.getItem('janala:live-last');
-    } catch {
-      /* no storage */
+    if (!list[0]) return;
+    if (requestedKey.current) {
+      const target = list.find((c) => keyOf(c) === requestedKey.current);
+      if (target) {
+        requestedKey.current = null;
+        if (!cur || keyOf(cur) !== keyOf(target)) void tune(target);
+        return;
+      }
     }
-    tune(list.find((c) => keyOf(c) === last) ?? list[0]);
+    if (!cur) void tune(list[0]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [list.length]);
+  }, [list]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -338,20 +390,27 @@ export function Live() {
               </Chip>
             ))}
           </Zone>
-          <Zone className="no-scrollbar mt-3 flex gap-1.5 overflow-x-auto py-2">
-            {list.map((c) => (
-              <F
-                key={c.serverId + c.id}
-                focusKey={'CH:' + keyOf(c)}
-                onPress={() => (tune(c), showUi())}
-                className={`flex w-32 shrink-0 flex-col items-center gap-1 rounded-xl p-1.5 ${cur && keyOf(cur) === keyOf(c) ? 'bg-brand/80' : 'bg-black/40'} [&.is-focused]:bg-white [&.is-focused]:text-black`}
-              >
-                <div className="flex h-16 w-full items-center justify-center overflow-hidden rounded-lg bg-white">
-                  <ChannelLogo c={c} />
-                </div>
-                <span className="w-full truncate text-center text-sm font-bold">{c.name}</span>
-              </F>
-            ))}
+          <Zone>
+            <div
+              className="no-scrollbar mt-3 flex gap-1.5 overflow-x-auto py-2"
+              onFocusCapture={() => {
+                if (visibleCount < list.length) setVisibleCount((v) => Math.min(list.length, v + CH_PAGE));
+              }}
+            >
+              {list.slice(0, visibleCount).map((c) => (
+                <F
+                  key={c.serverId + c.id}
+                  focusKey={'CH:' + keyOf(c)}
+                  onPress={() => (tune(c, 0, false, false, true), showUi())}
+                  className={`flex w-32 shrink-0 flex-col items-center gap-1 rounded-xl p-1.5 ${cur && keyOf(cur) === keyOf(c) ? 'bg-brand/80' : 'bg-black/40'} [&.is-focused]:bg-white [&.is-focused]:text-black`}
+                >
+                  <div className="flex h-16 w-full items-center justify-center overflow-hidden rounded-lg bg-white">
+                    <ChannelLogo c={c} />
+                  </div>
+                  <span className="w-full truncate text-center text-sm font-bold">{c.name}</span>
+                </F>
+              ))}
+            </div>
           </Zone>
           <p className="mt-3 text-sm text-white/50">← → {t('liveHintTv')}</p>
         </Zone>
@@ -474,19 +533,15 @@ export function Live() {
       </Zone>
 
       <Zone className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(7.25rem,1fr))] gap-3 md:grid-cols-[repeat(auto-fill,minmax(8.75rem,1fr))]">
-        {list.map((c) => (
-          <F
-            key={c.serverId + c.id}
-            onPress={() => tune(c)}
-            className={`group flex flex-col items-center gap-2 rounded-2xl p-3 transition-transform duration-200 hover:-translate-y-1 ${cur && keyOf(cur) === keyOf(c) ? 'bg-white/15 ring-2 ring-brand' : 'bg-white/5 hover:bg-white/10'} [&.is-focused]:scale-105 [&.is-focused]:bg-white [&.is-focused]:text-black`}
-          >
-            <div className="grid aspect-video w-full place-items-center overflow-hidden rounded-xl bg-white">
-              <ChannelLogo c={c} />
-            </div>
-            <span className="line-clamp-1 text-center text-xs font-semibold">{c.name}</span>
-          </F>
+        {list.slice(0, visibleCount).map((c) => (
+          <ChannelGridCard key={c.serverId + c.id} c={c} active={!!(cur && keyOf(cur) === keyOf(c))} onSelect={(ch) => void tune(ch, 0, false, false, true)} />
         ))}
       </Zone>
+      {visibleCount < list.length && (
+        <div ref={moreRef} className="mt-6 flex justify-center">
+          <Chip onPress={() => setVisibleCount((v) => Math.min(list.length, v + CH_PAGE))}>আরও চ্যানেল দেখুন ({list.length - visibleCount}+)</Chip>
+        </div>
+      )}
     </div>
   );
 }

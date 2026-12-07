@@ -30,7 +30,8 @@ interface CMeta {
 async function getJson<T>(url: string, ms = 9000): Promise<T | null> {
   const r = await getJsonOnce<T>(url, ms);
   if (r.ok || !r.network || !url.startsWith('https:')) return r.data;
-  // old TVs can't check some newer https certificates → same address over plain http
+  if (typeof location !== 'undefined' && location.protocol === 'https:') return r.data;
+  // old TVs on file:// can't check some newer https certificates → same address over plain http
   return (await getJsonOnce<T>('http:' + url.slice(6), ms)).data;
 }
 

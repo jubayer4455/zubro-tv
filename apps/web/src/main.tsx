@@ -10,6 +10,7 @@ import { netPolicy } from '@janala/core';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { isOldEngine, isTV } from './lib/platform';
+import { settings } from './lib/settings';
 import { sayHello } from './lib/directory';
 
 // developers only: lets the app reach mock servers on 127.0.0.1 (localStorage janala:dev = 1)
@@ -21,7 +22,7 @@ try {
 
 initSpatial({ debug: false, visualDebug: false, shouldFocusDOMNode: true, useGetBoundingClientRect: true });
 if (isTV()) document.documentElement.classList.add('tv');
-if (isOldEngine()) document.documentElement.classList.add('lite');
+if (isOldEngine() || settings.get().turboMode) document.documentElement.classList.add('lite');
 // Samsung (Tizen): the remote's play/pause/stop/⏩/⏪ and CH+/CH− keys reach the app only after registering them
 try {
   const input = (window.tizen as { tvinputdevice?: { registerKey(k: string): void } } | undefined)?.tvinputdevice;

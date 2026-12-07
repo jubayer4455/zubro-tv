@@ -1,34 +1,48 @@
-import type { Title } from '@janala/core';
-import { Info, Laptop, Play, Plus } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import type { Channel, Title } from '@janala/core';
+import { Info, Play, Plus, Radio, Server } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { BackdropMotion } from '../components/BackdropMotion';
 import { Logo } from '../components/Nav';
 import { Row } from '../components/Row';
-import { BackdropMotion } from '../components/BackdropMotion';
 import { Poster } from '../components/TitleCard';
-import { Button, Empty, Zone } from '../components/ui';
+import { Button, Empty, F, Zone } from '../components/ui';
 import { canBrowseServers } from '../lib/http';
 import { t, useLang } from '../lib/i18n';
 import { useStore } from '../lib/store';
 
+const chanKey = (c: Channel) => c.name.toLowerCase().replace(/[^a-z0-9ঀ-৿]/g, '') || `${c.serverId}|${c.id}`;
+
 function Hero({ titles }: { titles: Title[] }) {
   const nav = useNavigate();
+  const boxRef = useRef<HTMLDivElement>(null);
   const [i, setI] = useState(0);
   const [hold, setHold] = useState(false);
-  // while a trailer is playing the banner waits (rotates after ~40 s instead of 9 s)
+  const [inView, setInView] = useState(true);
   const [moving, setMoving] = useState(false);
   const title = titles[i % titles.length];
-  // rotate every 9 s; pause while the remote/mouse is on the hero so "Play" never changes under you
+
+  // Auto-pause Hero rotation & background video trailer when scrolled down past the hero
   useEffect(() => {
-    if (titles.length < 2 || hold) return;
-    const t = setInterval(() => document.visibilityState === 'visible' && setI((x) => (x + 1) % titles.length), moving ? 40000 : 9000);
-    return () => clearInterval(t);
-  }, [titles.length, hold, moving, i]);
+    const el = boxRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: 0.12 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (titles.length < 2 || hold || !inView) return;
+    const timer = setInterval(() => document.visibilityState === 'visible' && setI((x) => (x + 1) % titles.length), moving ? 40000 : 9000);
+    return () => clearInterval(timer);
+  }, [titles.length, hold, inView, moving, i]);
+
   if (!title) return null;
   const m = title.meta;
   const go = () => nav('/title/' + encodeURIComponent(title.key));
   return (
     <div
+      ref={boxRef}
       className="relative h-[64vh] min-h-[27.5rem] w-full overflow-hidden [contain:paint] md:h-[82vh]"
       onMouseEnter={() => setHold(true)}
       onMouseLeave={() => setHold(false)}
@@ -36,7 +50,7 @@ function Hero({ titles }: { titles: Title[] }) {
       onBlurCapture={() => setHold(false)}
     >
       <div key={title.key} className="absolute inset-0 animate-fadeIn">
-        <BackdropMotion title={title} delay={3500} onPlaying={setMoving} />
+        <BackdropMotion title={title} delay={3500} paused={!inView} onPlaying={setMoving} />
         {!m?.backdrop && (
           <div className="absolute bottom-[24%] right-[8%] hidden aspect-[2/3] h-[62%] rotate-[4deg] animate-cardIn overflow-hidden rounded-3xl shadow-2xl ring-1 ring-white/20 md:block">
             <Poster title={title} className="h-full w-full" />
@@ -84,16 +98,116 @@ function Hero({ titles }: { titles: Title[] }) {
             {titles.map((x, j) => (
               <button
                 key={x.key}
+                type="button"
                 tabIndex={-1}
                 onClick={() => setI(j)}
                 className={`h-1.5 overflow-hidden rounded-full bg-white/25 transition-all duration-500 ${j === i % titles.length ? 'w-8' : 'w-1.5 hover:bg-white/50'}`}
               >
-                {j === i % titles.length && !hold && <span key={moving ? 'm' : 's'} className="block h-full origin-left bg-white" style={{ animation: `progress ${moving ? 40 : 9}s linear both` }} />}
+                {j === i % titles.length && !hold && inView && <span key={moving ? 'm' : 's'} className="block h-full origin-left bg-white" style={{ animation: `progress ${moving ? 40 : 9}s linear both` }} />}
               </button>
             ))}
           </div>
         )}
       </Zone>
+    </div>
+  );
+}
+
+/** Web-browser Home showcase: instant access to all Live TV categories without any intrusive download wall. */
+function WebLiveHome() {
+  const lang = useLang();
+  const nav = useNavigate();
+  const channels = useStore((s) => s.channels);
+
+  const grouped = useMemo(() => {
+    const map = new Map<string, Channel[]>();
+    const seen = new Set<string>();
+    for (const c of channels) {
+      const k = chanKey(c);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      const cat = c.category || (lang === 'bn' ? 'লাইভ চ্যানেল' : 'Live Channels');
+      const arr = map.get(cat);
+      if (arr) arr.push(c);
+      else map.set(cat, [c]);
+    }
+    return [...map.entries()];
+  }, [channels, lang]);
+
+  const openCh = (c: Channel) => {
+    try {
+      localStorage.setItem('janala:live-cat', 'all');
+      localStorage.setItem('janala:live-last', chanKey(c));
+    } catch {}
+    nav('/live');
+  };
+
+  return (
+    <div className="px-4 pb-14 pt-5 md:px-12 md:pt-10">
+      <div className="mb-4 md:hidden">
+        <Logo />
+      </div>
+      <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-emerald-950/70 via-ink-900 to-ink-950 p-6 md:p-10">
+        <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-bd-green/20 px-3 py-1 text-xs font-bold text-bd-green">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-bd-green" /> LIVE TV READY
+        </div>
+        <h1 className="max-w-2xl text-3xl font-black leading-tight md:text-5xl">
+          {lang === 'bn' ? 'বাংলাদেশ, বাংলা, ইন্ডিয়ান ও স্পোর্টস লাইভ টিভি' : 'Bangladesh, Bangla, Indian & Sports Live TV'}
+        </h1>
+        <p className="mt-3 max-w-xl text-sm text-white/65 md:text-base">
+          {lang === 'bn'
+            ? `${channels.length || '৬০০+'}+ সচল লাইভ চ্যানেল সরাসরি ব্রাউজারেই দেখুন। আর লোকাল BDIX FTP মুভি দেখতে সার্ভার পেজে Hub যুক্ত করুন।`
+            : `Watch ${channels.length || '600+'}+ live TV channels right here, or connect a local Hub in Servers for BDIX FTP movies.`}
+        </p>
+        <Zone className="mt-6 flex flex-wrap gap-3">
+          <Button autoFocus icon={<Radio className="h-5 w-5" />} onPress={() => nav('/live')} className="px-7 text-base">
+            {lang === 'bn' ? 'লাইভ টিভি চালান' : 'Watch Live TV'}
+          </Button>
+          <Button variant="glass" icon={<Server className="h-5 w-5" />} onPress={() => nav('/servers')} className="text-base">
+            {t('servers')}
+          </Button>
+        </Zone>
+      </div>
+
+      <div className="mt-8 space-y-7">
+        {grouped.map(([catName, list]) => (
+          <Zone key={catName} as="section" className="row-section">
+            <div className="mb-2.5 flex items-center justify-between">
+              <h2 className="text-lg font-bold md:text-2xl">{catName}</h2>
+              <button
+                type="button"
+                onClick={() => {
+                  try {
+                    localStorage.setItem('janala:live-cat', catName);
+                  } catch {}
+                  nav('/live');
+                }}
+                className="text-sm text-white/60 hover:text-white"
+              >
+                {lang === 'bn' ? 'সব দেখুন →' : 'See all →'}
+              </button>
+            </div>
+            <div className="no-scrollbar flex gap-3 overflow-x-auto py-1.5">
+              {list.slice(0, 18).map((c) => (
+                <F
+                  key={c.serverId + c.id}
+                  onPress={() => openCh(c)}
+                  className="flex w-32 shrink-0 flex-col items-center gap-2 rounded-2xl bg-white/5 p-3 transition-transform duration-150 hover:-translate-y-0.5 hover:bg-white/10 md:w-36 [&.is-focused]:bg-white [&.is-focused]:text-black"
+                >
+                  <div className="grid aspect-video w-full place-items-center overflow-hidden rounded-xl bg-white p-1.5">
+                    {c.logo ? (
+                      <img src={c.logo} alt="" loading="lazy" decoding="async" className="max-h-full max-w-full object-contain" />
+                    ) : (
+                      <span className="text-center text-xs font-black text-black/75">{c.name.slice(0, 14)}</span>
+                    )}
+                  </div>
+                  <span className="line-clamp-1 text-center text-xs font-semibold">{c.name}</span>
+                </F>
+              ))}
+            </div>
+          </Zone>
+        ))}
+      </div>
     </div>
   );
 }
@@ -123,34 +237,22 @@ export function Home() {
   const rows = useStore((s) => s.rows);
   const ready = useStore((s) => s.ready);
   const scanning = useStore((s) => s.scan.active || s.servers.some((x) => x.enabled !== false && x.reachable === undefined));
-  // up to 6 featured titles: trending/new ones with artwork first
+
   const heroes = useMemo(() => {
     const pool = rows.find((r) => r.id === 'trending')?.items ?? rows.find((r) => r.id === 'new')?.items ?? [];
     const withArt = pool.filter((x) => x.meta?.backdrop);
     return (withArt.length >= 3 ? withArt : [...withArt, ...pool.filter((x) => !x.meta?.backdrop)]).filter((x) => !x.tags.includes('CAM')).slice(0, 6);
   }, [rows]);
 
-  if (!canBrowseServers())
-    return (
-      <Empty
-        icon={<Laptop className="h-8 w-8" />}
-        title={t('needApp')}
-        sub={t('needAppSub')}
-        action={
-          <a className="mt-2 rounded-xl bg-white px-5 py-3 font-semibold text-black" href="/#download">
-            Download
-          </a>
-        }
-      />
-    );
+  if (!canBrowseServers()) return <WebLiveHome />;
   if (!rows.length) return !ready || scanning ? <Skeleton /> : <Empty icon={<Plus className="h-8 w-8" />} title={t('emptyTitle')} sub={t('emptySub')} action={<Button autoFocus onPress={() => nav('/servers')}>{t('addServer')}</Button>} />;
 
   return (
     <div className="pb-10">
       {heroes.length > 0 && <Hero titles={heroes} />}
       <div className="relative z-10 mt-2 md:-mt-32">
-        {rows.map((r) => (
-          <Row key={r.id} row={r} />
+        {rows.map((r, idx) => (
+          <Row key={r.id} row={r} eager={idx < 2} />
         ))}
       </div>
     </div>

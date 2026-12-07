@@ -1,5 +1,5 @@
 import { CheckCircle2, CircleDashed, Wifi } from 'lucide-react';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { AnimatedLogo } from '../components/AnimatedLogo';
 import { Logo } from '../components/Nav';
 import { Button, Spinner, Zone } from '../components/ui';
@@ -7,7 +7,9 @@ import { t, useLang } from '../lib/i18n';
 import { settings } from '../lib/settings';
 import { playIntroSound, unlockAudio } from '../lib/sound';
 import { useStore } from '../lib/store';
-import { AddServerBox, DiscoveryBar } from './Servers';
+
+const LazyAddServerBox = lazy(() => import('./Servers').then((m) => ({ default: () => <m.AddServerBox compact /> })));
+const LazyDiscoveryBar = lazy(() => import('./Servers').then((m) => ({ default: m.DiscoveryBar })));
 
 export function Onboarding() {
   useLang();
@@ -51,11 +53,17 @@ export function Onboarding() {
                   {s.reachable && <span className="text-xs text-white/50">{s.latencyMs} ms</span>}
                 </div>
               ))}
-              {(disc?.active || !servers.length) && <DiscoveryBar />}
+              {(disc?.active || !servers.length) && (
+                <Suspense fallback={null}>
+                  <LazyDiscoveryBar />
+                </Suspense>
+              )}
             </div>
             <div className="mt-6">
               <p className="mb-2 text-sm text-white/50">{t('addMore')}</p>
-              <AddServerBox compact />
+              <Suspense fallback={null}>
+                <LazyAddServerBox />
+              </Suspense>
             </div>
             <div className="mt-8 flex gap-3">
               <Button autoFocus className="min-w-0 flex-1 whitespace-normal py-4 text-base sm:text-lg" onPress={() => settings.set({ onboarded: true })}>

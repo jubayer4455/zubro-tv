@@ -442,6 +442,10 @@ export default async function handler(req, res) {
       return sendJson(res, 200, { ok: true });
     }
 
+    if ((path === '/v1/channels' || path === '/v1/catalog') && req.method === 'POST') {
+      return sendJson(res, 200, { ok: true });
+    }
+
     // 4. Daily Active Device Ping
     if (path === '/v1/hello' && req.method === 'POST') {
       const body = typeof req.body === 'object' ? req.body : JSON.parse(req.body || '{}');

@@ -31,7 +31,7 @@ export function BackdropMotion({ title, files, delay = 2500, paused, className =
   const s = useSyncExternalStore(settings.subscribe, settings.get);
   const m = title.meta;
   // a YouTube trailer behind the page is far too heavy for an old TV engine → backdrop picture only
-  const enabled = s.bgTrailer && !paused && !isOldEngine() && typeof document !== 'undefined' && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const enabled = s.bgTrailer && !s.turboMode && !paused && !isOldEngine() && typeof document !== 'undefined' && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const [ready, setReady] = useState(false); // delay passed
   const [shown, setShown] = useState(false); // motion visible (faded in)
   const [muted, setMuted] = useState(true);
@@ -76,7 +76,7 @@ export function BackdropMotion({ title, files, delay = 2500, paused, className =
   return (
     <div className={`absolute inset-0 overflow-hidden [contain:paint] ${className}`}>
       {backdrop ? (
-        <img src={backdrop} alt="" className={`absolute inset-0 h-full w-full animate-kenburns object-cover transition-opacity duration-1000 ${shown ? 'opacity-0' : 'opacity-100'}`} />
+        <img src={backdrop} alt="" decoding="async" className={`absolute inset-0 h-full w-full ${s.turboMode ? '' : 'animate-kenburns'} object-cover transition-opacity duration-700 ${shown ? 'opacity-0' : 'opacity-100'}`} />
       ) : (
         <Poster title={title} className={`absolute inset-0 h-full w-full opacity-25 transition-opacity duration-1000 ${shown ? 'opacity-0' : ''}`} />
       )}

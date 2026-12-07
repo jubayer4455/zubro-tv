@@ -122,6 +122,8 @@ html.lite .animate-pageIn,
 html.lite .animate-fadeUp,
 html.lite .animate-fadeIn,
 html.lite .animate-float,
+html.lite .animate-kenburns,
+html.lite .poster-wrap,
 html.lite .jl-anim * {
   animation: none !important;
 }
