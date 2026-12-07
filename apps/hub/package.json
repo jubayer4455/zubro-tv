@@ -10,14 +10,19 @@
     "build": "esbuild src/hub.ts --bundle --platform=node --target=node20 --format=cjs --outfile=dist/hub.cjs && node scripts/copy-web.mjs",
     "start": "npm run build && node dist/hub.cjs",
     "dev": "NO_OPEN=1 node dist/hub.cjs",
-    "exe": "npm run build && pkg . --targets node22-win-x64,node22-linux-x64,node22-macos-x64 --no-bytecode --public-packages \"*\" --public --out-path release"
+    "exe": "npm run build && node scripts/build-exe.mjs"
   },
-  "pkg": { "assets": ["dist/web/**/*"] },
+  "pkg": {
+    "assets": [
+      "dist/web/**/*"
+    ]
+  },
   "dependencies": {
     "qrcode": "^1.5.4"
   },
   "devDependencies": {
     "@yao-pkg/pkg": "^6.1.1",
-    "esbuild": "^0.24.0"
+    "esbuild": "^0.24.0",
+    "resedit": "^3.1.1"
   }
 }

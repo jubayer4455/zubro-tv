@@ -17,3 +17,4 @@ apps/web/android/capacitor-cordova-android-plugins/
 *.keystore
 *.jks
 site/public/
+.pkg-cache/

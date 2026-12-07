@@ -11,7 +11,7 @@
  */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { lookup } from 'node:dns/promises';
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, appendFileSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { HUB_LEVEL, installedWeb, updateWeb } from './updater';
 import { loadLibrary, resolveForAddon } from './library';
@@ -44,7 +44,7 @@ if (installed) {
 }
 async function autoUpdate() {
   if (process.env.NO_UPDATE || webVersion === 'dev') return;
-  const v = await updateWeb(webVersion, (s) => console.log('  ' + s));
+  const v = await updateWeb(webVersion, (s) => hubLog(s));
   const fresh = v ? installedWeb(EMBEDDED_VERSION) : null;
   if (fresh) {
     webDirs = [fresh.dir, ...webDirs.filter((d) => d !== fresh.dir && existsSync(d))];
@@ -203,6 +203,31 @@ function readBig(req: IncomingMessage, limit: number): Promise<Buffer> {
   });
 }
 
+function keepHubInBackground(): boolean {
+  try {
+    const raw = JSON.parse(readFileSync(join(LIB, 'hub-prefs.json'), 'utf8')) as { keepBg?: boolean };
+    return !!raw.keepBg;
+  } catch {
+    return false;
+  }
+}
+
+function hubLog(msg: string) {
+  try {
+    if (process.stdout?.writable) console.log(msg);
+  } catch {
+    /* GUI subsystem without console */
+  }
+  try {
+    mkdirSync(LIB, { recursive: true });
+    const logFile = join(LIB, 'hub.log');
+    try {
+      if (statSync(logFile).size > 256 * 1024) rmSync(logFile, { force: true });
+    } catch {}
+    appendFileSync(logFile, `[${new Date().toISOString()}] ${msg}\n`);
+  } catch {}
+}
+
 let onLibraryChanged: (() => void) | null = null;
 
 async function storeApi(req: IncomingMessage, res: ServerResponse, key: string) {
@@ -308,14 +333,20 @@ const server = createServer(async (req, res) => {
     if (req.url?.startsWith('/store/')) return await storeApi(req, res, req.url.slice(7));
     if (req.url?.startsWith('/stremio/')) return await stremio(req, res, req.url.slice(8));
     if (req.method === 'POST' && req.url === '/hub-quit') {
-      // a newer Janala on this PC asks the older one to step aside (loopback only)
       const ip = (req.socket.remoteAddress || '').replace(/^::ffff:/, '');
       if (ip !== '127.0.0.1' && ip !== '::1') return send(res, 403, 'no');
       send(res, 200, 'bye');
-      setTimeout(() => process.exit(0), 300);
+      setTimeout(() => process.exit(0), 250);
       return;
     }
-    if (req.method === 'GET' && req.url === '/hub-info') return send(res, 200, JSON.stringify({ hub: true, lan: lanAddresses(), port: PORT, level: HUB_LEVEL, webVersion }), 'application/json');
+    if (req.method === 'POST' && req.url === '/hub-prefs') {
+      const body = JSON.parse((await readBody(req)) || '{}') as { keepBg?: boolean };
+      mkdirSync(LIB, { recursive: true });
+      writeFileSync(join(LIB, 'hub-prefs.json'), JSON.stringify({ keepBg: !!body.keepBg }));
+      return send(res, 200, JSON.stringify({ ok: true, keepBg: !!body.keepBg }), 'application/json');
+    }
+    if (req.method === 'GET' && req.url === '/hub-info')
+      return send(res, 200, JSON.stringify({ hub: true, lan: lanAddresses(), port: PORT, level: HUB_LEVEL, webVersion, keepBg: keepHubInBackground() }), 'application/json');
     if (req.method === 'GET' || req.method === 'HEAD') return await serveStatic(req, res);
     send(res, 405, 'Method not allowed');
   } catch (e) {
@@ -361,18 +392,22 @@ function findChromium(): string | null {
 
 function openBrowser(url: string) {
   if (process.env.NO_OPEN) return;
-  // the user's default browser first (Brave/Chrome/Edge…); only if that isn't Chromium-based do we
-  // fall back to the plain default-browser open (no audio-track switching there)
-  const browser = process.env.JANALA_DEFAULT_BROWSER ? null : process.platform === 'win32' ? defaultBrowserExe() : findChromium();
+  const browser = process.env.JANALA_DEFAULT_BROWSER ? null : process.platform === 'win32' ? defaultBrowserExe() ?? findChromium() : findChromium();
   if (browser) {
     const profile = join(process.env.LOCALAPPDATA ?? join(homedir(), '.zubrotv'), process.env.LOCALAPPDATA ? 'ZubroTV/browser' : 'browser');
+    const startedAt = Date.now();
     const child = spawn(
       browser,
       [`--app=${url}`, `--user-data-dir=${profile}`, '--enable-blink-features=AudioVideoTracks', '--test-type', '--disable-features=Translate,TranslateUI', '--disable-translate', '--autoplay-policy=no-user-gesture-required', '--no-first-run', '--no-default-browser-check', '--start-maximized'],
-      { detached: true, stdio: 'ignore' },
+      { detached: false, stdio: 'ignore', windowsHide: true },
     );
     child.on('error', () => openDefault(url));
-    child.unref();
+    child.on('exit', () => {
+      // If the standalone ZUBRO TV window ran for >2.5s and user closed it, exit cleanly unless keepBg is enabled
+      if (Date.now() - startedAt > 2500 && !keepHubInBackground()) {
+        process.exit(0);
+      }
+    });
     return;
   }
   openDefault(url);
@@ -380,13 +415,19 @@ function openBrowser(url: string) {
 
 function openDefault(url: string) {
   const cmd = process.platform === 'win32' ? `cmd /c start "" "${url}"` : process.platform === 'darwin' ? `open "${url}"` : `xdg-open "${url}"`;
-  exec(cmd);
+  exec(cmd, { windowsHide: true });
 }
 
-/** Windows closes the window instantly on a crash — keep it open so people can read why. */
 function fatal(msg: string) {
-  console.error(`\n  ✖ ${msg}\n`);
-  if (process.platform === 'win32' && process.stdin.isTTY) {
+  hubLog(`FATAL: ${msg}`);
+  if (process.platform === 'win32' && !process.stdin?.isTTY) {
+    try {
+      const safe = msg.replace(/'/g, "''");
+      execSync(`powershell -NoProfile -WindowStyle Hidden -Command "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.MessageBox]::Show('${safe}', 'ZUBRO TV', 'OK', 'Warning') | Out-Null"`, { windowsHide: true });
+    } catch {}
+    process.exit(1);
+  }
+  if (process.platform === 'win32' && process.stdin?.isTTY) {
     console.error('  Press Enter to close this window…');
     process.stdin.once('data', () => process.exit(1));
   } else process.exit(1);
@@ -411,7 +452,7 @@ server.on('error', async (e: NodeJS.ErrnoException) => {
         if ((info.level ?? 1) < HUB_LEVEL) {
           return fatal('An older ZUBRO TV is still running. Close its window in Task Manager and start ZUBRO TV again.');
         }
-        console.log(`\n  ZUBRO TV is already running → opening http://localhost:${PORT}\n`);
+        hubLog(`ZUBRO TV is already running → opening http://localhost:${PORT}`);
         openBrowser(`http://localhost:${PORT}`);
         setTimeout(() => process.exit(0), 1500);
         return;
@@ -426,23 +467,12 @@ server.on('error', async (e: NodeJS.ErrnoException) => {
 
 server.listen(PORT, '0.0.0.0', async () => {
   const urls = lanAddresses().map((ip) => `http://${ip}:${PORT}`);
-  const line = '─'.repeat(52);
-  console.log(`\n  ${line}\n   🎬  ZUBRO TV Hub is running\n  ${line}`);
-  console.log(`   This PC:            http://localhost:${PORT}`);
-  for (const u of urls) console.log(`   TV / phone / tab:   ${u}`);
-  console.log(`\n   Open the address above in any browser on the same Wi-Fi.`);
-  console.log(`   Keep this window open while watching. Close it to stop.\n`);
-  try {
-    const QR = await import('qrcode');
-    if (urls[0]) console.log(await QR.toString(urls[0], { type: 'terminal', small: true }));
-  } catch {
-    /* qr optional */
-  }
+  hubLog(`ZUBRO TV Hub started on http://localhost:${PORT} | LAN: ${urls.join(', ')}`);
   openBrowser(`http://localhost:${PORT}`);
   setTimeout(autoUpdate, 5000);
   setInterval(autoUpdate, 6 * 3600_000);
   if (!process.env.NO_SHARE) {
-    const share = () => shareShelf(LIB, nodeHttp, (m) => console.log('  ' + m));
+    const share = () => shareShelf(LIB, nodeHttp, (m) => hubLog(m));
     let soon: NodeJS.Timeout | null = null;
     onLibraryChanged = () => {
       if (soon) clearTimeout(soon);

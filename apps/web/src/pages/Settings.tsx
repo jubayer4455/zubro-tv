@@ -1,5 +1,5 @@
-import { Github, Heart } from 'lucide-react';
-import { useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Copy, Github, Heart, Power, Tv } from 'lucide-react';
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { PINNABLE_ROWS } from '@janala/core';
 import { Button, Chip, F, FocusWrap, Zone } from '../components/ui';
 import { t, useLang } from '../lib/i18n';
@@ -115,6 +115,97 @@ function ConnectionCheck() {
   );
 }
 
+function HubTvCard() {
+  const lang = useLang();
+  const [info, setInfo] = useState<{ lan: string[]; port: number; keepBg?: boolean } | null>(null);
+  const [qr, setQr] = useState<string>('');
+
+  useEffect(() => {
+    if (platform() !== 'hub') return;
+    fetch('/hub-info')
+      .then((r) => r.json())
+      .then(async (j) => {
+        setInfo(j);
+        const primary = j.lan?.[0] ? `http://${j.lan[0]}:${j.port}` : '';
+        if (primary) {
+          const QRCode = await import('qrcode');
+          setQr(await QRCode.toDataURL(primary, { margin: 1, width: 220 }));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  if (platform() !== 'hub' || !info) return null;
+  const urls = (info.lan ?? []).map((ip) => `http://${ip}:${info.port}`);
+
+  const toggleKeepBg = async () => {
+    const next = !info.keepBg;
+    setInfo({ ...info, keepBg: next });
+    await fetch('/hub-prefs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ keepBg: next }) }).catch(() => {});
+  };
+
+  const quitHub = async () => {
+    await fetch('/hub-quit', { method: 'POST' }).catch(() => {});
+    toast(lang === 'bn' ? 'ZUBRO TV Hub বন্ধ হচ্ছে…' : 'Closing ZUBRO TV Hub…');
+    setTimeout(() => window.close(), 200);
+  };
+
+  return (
+    <Card>
+      <h3 className="text-sm font-semibold uppercase tracking-widest text-bd-green">
+        {lang === 'bn' ? 'টিভি ও ফোনে দেখুন (একই Wi-Fi)' : 'Watch on TV & Phone (Same Wi-Fi)'}
+      </h3>
+      <div className="rounded-2xl border border-bd-green/30 bg-bd-green/5 p-5">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+          {qr && <img src={qr} alt="Wi-Fi QR" className="h-36 w-36 shrink-0 rounded-xl bg-white p-1.5" />}
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex items-center gap-2 font-bold text-white">
+              <Tv className="h-5 w-5 text-bd-green" />
+              {lang === 'bn' ? 'Sony / Smart TV বা ফোনের ব্রাউজারে এই লিংক খুলুন:' : 'Open this link in your Smart TV or phone browser:'}
+            </div>
+            {urls.length ? (
+              urls.map((u) => (
+                <div key={u} className="flex flex-wrap items-center gap-2">
+                  <code className="rounded-xl bg-black/50 px-3 py-2 font-mono text-base font-bold text-bd-green">{u}</code>
+                  <Button
+                    variant="glass"
+                    className="text-xs"
+                    icon={<Copy className="h-3.5 w-3.5" />}
+                    onPress={async () => {
+                      await navigator.clipboard?.writeText(u).catch(() => {});
+                      toast(t('copied'));
+                    }}
+                  >
+                    {t('copyLink')}
+                  </Button>
+                </div>
+              ))
+            ) : (
+              <p className="text-sm text-white/60">http://localhost:{info.port}</p>
+            )}
+            <p className="text-xs text-white/55">
+              {lang === 'bn'
+                ? 'কোনো কালো টার্মিনাল উইন্ডো ছাড়াই ZUBRO TV ডাইরেক্ট অ্যাপ হিসেবে চলছে।'
+                : 'ZUBRO TV is running directly as a desktop app without any terminal window.'}
+            </p>
+          </div>
+        </div>
+        <div className="mt-4 space-y-3 border-t border-white/10 pt-4">
+          <Toggle
+            on={!!info.keepBg}
+            onPress={toggleKeepBg}
+            label={lang === 'bn' ? 'পিসি উইন্ডো বন্ধ করলেও টিভির জন্য চালু রাখুন' : 'Keep running in background for TV when window closes'}
+            sub={lang === 'bn' ? 'অন থাকলে পিসির অ্যাপ বন্ধ করলেও Sony/Smart TV-তে খেলা বা মুভি চলতে থাকবে।' : 'Keep serving TVs on Wi-Fi even after closing this PC window.'}
+          />
+          <Button variant="glass" className="text-sm text-red-300" icon={<Power className="h-4 w-4" />} onPress={quitHub}>
+            {lang === 'bn' ? 'ZUBRO TV Hub পুরোপুরি বন্ধ করুন' : 'Quit ZUBRO TV Hub completely'}
+          </Button>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 export function SettingsPage() {
   const lang = useLang();
   const s = useSyncExternalStore(settings.subscribe, settings.get);
@@ -122,6 +213,7 @@ export function SettingsPage() {
   return (
     <Zone className="mx-auto max-w-2xl space-y-8 px-4 pb-16 pt-6 md:pt-10">
       <h1 className="text-3xl font-black md:text-4xl">{t('settings')}</h1>
+      <HubTvCard />
       <Card>
         <h3 className="text-sm font-semibold uppercase tracking-widest text-white/50">{t('language')}</h3>
         <div className="flex gap-2">
