@@ -1,14 +1,14 @@
 import { isPrivateIPv4, type Channel } from '@janala/core';
-import { ExternalLink, Maximize2, Play, Radio, RefreshCw, Search, SkipForward, VolumeX, X } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Maximize2, Play, Radio, RefreshCw, Search, SkipForward, VolumeX, X } from 'lucide-react';
 import { setFocus } from '@noriginmedia/norigin-spatial-navigation';
-import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Chip, Empty, F, FocusWrap, Zone } from '../components/ui';
 import { Video } from '../components/Video';
 import { directoryBase } from '../lib/directory';
 import { freshChannelUrl, syncAdminNow } from '../lib/engine';
 import { t, useLang } from '../lib/i18n';
-import { openExternal, playNative } from '../lib/native';
+import { openExternal, playNative, pushBackHandler } from '../lib/native';
 import { isAndroid, isTV, platform } from '../lib/platform';
 import { settings } from '../lib/settings';
 import { toast, useStore } from '../lib/store';
@@ -36,7 +36,8 @@ const ChannelGridCard = memo(function ChannelGridCard({ c, active, onSelect }: {
   );
 });
 
-const CH_PAGE = 84;
+const DESKTOP_PAGE = 84;
+const TV_PAGE = 32;
 
 const keyOf = (c: Channel) => c.name.toLowerCase().replace(/[^a-z0-9ঀ-৿]/g, '') || `${c.serverId}|${c.id}`;
 
@@ -55,14 +56,17 @@ function buildProxyStreamUrl(rawUrl: string, ua?: string): string {
 }
 
 export function Live() {
-  useLang();
+  const lang = useLang();
   const nav = useNavigate();
+  const tv = isTV();
+  const pageStep = tv ? TV_PAGE : DESKTOP_PAGE;
+
   const all = useStore((s) => s.channels);
   const servers = useStore((s) => s.servers);
   const [syncing, setSyncing] = useState(false);
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query);
-  const [visibleCount, setVisibleCount] = useState(CH_PAGE);
+  const [visibleCount, setVisibleCount] = useState(pageStep);
   const moreRef = useRef<HTMLDivElement>(null);
   const [cat, setCatRaw] = useState(() => {
     try {
@@ -86,14 +90,25 @@ export function Live() {
   const [muted, setMuted] = useState(false);
   const [banner, setBanner] = useState(false);
   const bannerTimer = useRef<number>();
+  const zapTimer = useRef<number>();
   const attempt = useRef({ key: '', alt: 0, proxied: false, again: false, n: 0 });
   const box = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement | null>(null);
 
-  // Immediately sync Admin Panel M3U playlists upon opening Live TV
+  const exitLive = useCallback(() => {
+    if (window.history.length > 1) nav(-1);
+    else nav('/', { replace: true });
+  }, [nav]);
+
+  // Defer background playlist sync when channels are already cached so TV video decode & remote focus never stutter on mount
   useEffect(() => {
-    void syncAdminNow();
+    const delay = all.length ? (tv ? 5000 : 1200) : 0;
+    const timer = window.setTimeout(() => void syncAdminNow(), delay);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => () => clearTimeout(zapTimer.current), []);
 
   const manualSync = async () => {
     if (syncing) return;
@@ -145,10 +160,21 @@ export function Live() {
     return byCat.filter((c) => c.name.toLowerCase().includes(q) || (c.category ?? '').toLowerCase().includes(q));
   }, [channels, cat, deferredQuery]);
 
-  // Reset windowed render slice on filter/search change and progressively expand via IntersectionObserver
+  // Reset windowed render slice on filter/search change, while keeping current channel inside the rendered slice
   useEffect(() => {
-    setVisibleCount(CH_PAGE);
-  }, [cat, deferredQuery]);
+    const idx = cur ? list.findIndex((c) => keyOf(c) === keyOf(cur)) : -1;
+    setVisibleCount(idx >= 0 ? Math.min(list.length, Math.max(pageStep, idx + 18)) : pageStep);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cat, deferredQuery, pageStep]);
+
+  // Whenever `cur` moves past the currently rendered window (e.g. rapid remote channel surfing), expand window cleanly
+  useEffect(() => {
+    if (!cur || !list.length) return;
+    const idx = list.findIndex((c) => keyOf(c) === keyOf(cur));
+    if (idx >= visibleCount - 6) {
+      setVisibleCount((v) => Math.min(list.length, Math.max(v, idx + pageStep)));
+    }
+  }, [cur, list, visibleCount, pageStep]);
 
   useEffect(() => {
     const el = moreRef.current;
@@ -156,14 +182,14 @@ export function Live() {
     const io = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
-          setVisibleCount((v) => Math.min(list.length, v + CH_PAGE));
+          setVisibleCount((v) => Math.min(list.length, v + pageStep));
         }
       },
       { rootMargin: '480px 0px' },
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [visibleCount, list.length]);
+  }, [visibleCount, list.length, pageStep]);
 
   const requestedKey = useRef<string | null>((() => {
     try {
@@ -173,40 +199,49 @@ export function Live() {
     }
   })());
 
-  const tune = async (c: Channel, alt = 0, proxied = false, again = false, fromUser = false) => {
+  const tune = async (c: Channel, alt = 0, proxied = false, again = false, fromUser = false, rapidZap = false) => {
     const key = keyOf(c);
     if (fromUser) requestedKey.current = null;
     const pick = groups.get(key)?.[alt] ?? c;
     const n = attempt.current.n + 1;
     attempt.current = { key, alt, proxied, again, n };
+    clearTimeout(zapTimer.current);
     setDown(false);
     setMuted(false);
     setCur(pick);
     setBanner(true);
     clearTimeout(bannerTimer.current);
-    bannerTimer.current = window.setTimeout(() => setBanner(false), 4000);
+    bannerTimer.current = window.setTimeout(() => setBanner(false), 3800);
     try {
       localStorage.setItem('janala:live-last', keyOf(pick));
     } catch {
       /* no storage */
     }
-    const rawSrc = await freshChannelUrl(pick);
-    if (attempt.current.n !== n) return;
 
-    // On HTTPS Web, plain http:// public streams are blocked as Mixed Content unless proxied;
-    // also if direct HLS failed (CORS or User-Agent required), retry via /v1/hls-proxy!
-    const forceHttpsProxy = platform() === 'web' && window.location.protocol === 'https:' && rawSrc.startsWith('http://') && isPublicStream(rawSrc);
-    const useProxy = (proxied || forceHttpsProxy || !!pick.ua) && isPublicStream(rawSrc);
-    const src = useProxy ? buildProxyStreamUrl(rawSrc, pick.ua) : rawSrc;
-    setPlay({ src, n });
+    const attach = async () => {
+      const rawSrc = await freshChannelUrl(pick);
+      if (attempt.current.n !== n) return;
+      const forceHttpsProxy = platform() === 'web' && window.location.protocol === 'https:' && rawSrc.startsWith('http://') && isPublicStream(rawSrc);
+      const useProxy = (proxied || forceHttpsProxy || !!pick.ua) && isPublicStream(rawSrc);
+      const src = useProxy ? buildProxyStreamUrl(rawSrc, pick.ua) : rawSrc;
+      setPlay({ src, n });
+    };
+
+    if (rapidZap) {
+      // Debounce decoder teardown/creation during rapid D-pad channel surfing so TVs never freeze
+      zapTimer.current = window.setTimeout(() => void attach(), 160);
+    } else {
+      await attach();
+    }
   };
 
-  // Fallback sequence: 1) proxy fallback for CORS/UA streams → 2) fresh session retry → 3) alternate server → 4) Off Air
+  // Fast failover sequence: on Android native WebView CORS doesn't apply, so skip slow double-proxy retries on dead streams
   const onStreamError = () => {
     const a = attempt.current;
     if (!cur || keyOf(cur) !== a.key) return;
-    if (!a.proxied && isPublicStream(cur.url)) return void tune(cur, a.alt, true, a.again);
-    if (!a.again) return void tune(cur, a.alt, a.proxied, true);
+    const needsCorsFallback = platform() === 'web' || !!cur.ua;
+    if (!a.proxied && needsCorsFallback && isPublicStream(cur.url)) return void tune(cur, a.alt, true, a.again);
+    if (!a.again && !tv) return void tune(cur, a.alt, a.proxied, true);
     if ((groups.get(a.key)?.length ?? 0) > a.alt + 1) return void tune(cur, a.alt + 1, false, false);
     setDown(true);
   };
@@ -214,7 +249,7 @@ export function Live() {
   const playNextChannel = () => {
     if (!list.length) return;
     const i = cur ? list.findIndex((x) => keyOf(x) === keyOf(cur)) : -1;
-    tune(list[(i + 1) % list.length], 0, false, false, true);
+    void tune(list[(i + 1) % list.length], 0, false, false, true);
   };
 
   const openInVlc = async () => {
@@ -241,66 +276,39 @@ export function Live() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [list]);
 
+  // Desktop / Non-TV ChannelUp / ChannelDown shortcut
   useEffect(() => {
+    if (tv) return;
     const onKey = (e: KeyboardEvent) => {
       if (!cur || !list.length) return;
       const target = e.target as HTMLElement | null;
       if (target && target.tagName === 'INPUT') return;
       const i = list.findIndex((c) => keyOf(c) === keyOf(cur));
-      if (e.keyCode === 427 || e.key === 'ChannelUp' || e.key === 'PageUp') tune(list[(i + 1) % list.length]);
-      else if (e.keyCode === 428 || e.key === 'ChannelDown' || e.key === 'PageDown') tune(list[(i - 1 + list.length) % list.length]);
+      if (e.keyCode === 427 || e.key === 'ChannelUp' || e.key === 'PageUp') void tune(list[(i + 1) % list.length], 0, false, false, true, true);
+      else if (e.keyCode === 428 || e.key === 'ChannelDown' || e.key === 'PageDown') void tune(list[(i - 1 + list.length) % list.length], 0, false, false, true, true);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  const tv = isTV();
+  // ── Dedicated Zero-Lag TV Remote State & Focus Management ──
   const [ui, setUi] = useState(true);
   const uiRef = useRef(true);
   uiRef.current = ui;
+  const downRef = useRef(false);
+  downRef.current = down;
   const hideTimer = useRef<number>();
-  const showUi = () => {
-    setUi(true);
+
+  const bumpHideTimer = useCallback(() => {
     clearTimeout(hideTimer.current);
-    hideTimer.current = window.setTimeout(() => setUi(false), 7000);
-  };
-  useEffect(() => {
-    if (!tv) return;
-    showUi();
-    const onKey = (e: KeyboardEvent) => {
-      const back = e.keyCode === 10009 || e.keyCode === 461 || e.key === 'Escape' || e.key === 'Backspace';
-      const left = e.key === 'ArrowLeft' || e.keyCode === 37;
-      const right = e.key === 'ArrowRight' || e.keyCode === 39;
-      if (!uiRef.current) {
-        if (back) return;
-        e.preventDefault();
-        e.stopPropagation();
-        if (left || right) {
-          const l = listRef.current;
-          const c = curRef.current;
-          if (!l.length || !c) return;
-          const i = l.findIndex((x) => keyOf(x) === keyOf(c));
-          tuneRef.current(l[(i + (right ? 1 : -1) + l.length) % l.length]);
-        }
-        showUi();
-        return;
-      }
-      if (back) {
-        e.preventDefault();
-        e.stopPropagation();
-        clearTimeout(hideTimer.current);
-        setUi(false);
-        return;
-      }
-      showUi();
-    };
-    document.addEventListener('keydown', onKey, true);
-    return () => {
-      document.removeEventListener('keydown', onKey, true);
-      clearTimeout(hideTimer.current);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tv]);
+    hideTimer.current = window.setTimeout(() => setUi(false), 8000);
+  }, []);
+
+  const showUi = useCallback(() => {
+    if (!uiRef.current) setUi(true);
+    bumpHideTimer();
+  }, [bumpHideTimer]);
+
   const tuneRef = useRef(tune);
   tuneRef.current = tune;
   const listRef = useRef(list);
@@ -308,10 +316,117 @@ export function Live() {
   const curRef = useRef(cur);
   curRef.current = cur;
 
+  // Unified Back button: 1st press closes the TV channel drawer; 2nd press exits Live TV cleanly (works on Android hardware Back + TV remotes)
   useEffect(() => {
-    if (tv && ui && cur) setTimeout(() => setFocus('CH:' + keyOf(cur)), 0);
+    if (!tv) return;
+    return pushBackHandler(() => {
+      if (uiRef.current && !downRef.current) {
+        clearTimeout(hideTimer.current);
+        setUi(false);
+        return true;
+      }
+      return false;
+    });
+  }, [tv]);
+
+  useEffect(() => {
+    if (!tv) return;
+    bumpHideTimer();
+    const onKey = (e: KeyboardEvent) => {
+      const k = e.key;
+      const c = e.keyCode;
+      const isBack = c === 10009 || c === 461 || k === 'GoBack' || k === 'BrowserBack' || k === 'Escape' || k === 'Backspace';
+      if (isBack) return; // Handled cleanly by unified onBack / pushBackHandler
+
+      const chNext = c === 427 || k === 'ChannelUp' || k === 'PageUp';
+      const chPrev = c === 428 || k === 'ChannelDown' || k === 'PageDown';
+      if (chNext || chPrev) {
+        e.preventDefault();
+        e.stopPropagation();
+        const l = listRef.current;
+        const curr = curRef.current;
+        if (!l.length) return;
+        const i = curr ? l.findIndex((x) => keyOf(x) === keyOf(curr)) : 0;
+        void tuneRef.current(l[(i + (chNext ? 1 : -1) + l.length) % l.length], 0, false, false, true, true);
+        if (uiRef.current) bumpHideTimer();
+        return;
+      }
+
+      if (downRef.current) return; // Let Norigin spatial navigation operate the Off-Air recovery buttons
+
+      // Full-screen watching (!ui): arrows zap channels instantaneously without mounting the drawer; OK opens the drawer
+      if (!uiRef.current) {
+        const prev = k === 'ArrowLeft' || c === 37 || k === 'ArrowDown' || c === 40;
+        const next = k === 'ArrowRight' || c === 39 || k === 'ArrowUp' || c === 38;
+        const ok = k === 'Enter' || k === ' ' || c === 13 || c === 23;
+        if (prev || next) {
+          e.preventDefault();
+          e.stopPropagation();
+          const l = listRef.current;
+          const curr = curRef.current;
+          if (!l.length) return;
+          const i = curr ? l.findIndex((x) => keyOf(x) === keyOf(curr)) : 0;
+          void tuneRef.current(l[(i + (next ? 1 : -1) + l.length) % l.length], 0, false, false, true, true);
+          return;
+        }
+        if (ok) {
+          e.preventDefault();
+          e.stopPropagation();
+          showUi();
+          return;
+        }
+        return;
+      }
+
+      // Drawer is open: keep it awake without triggering redundant state re-renders
+      bumpHideTimer();
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => {
+      document.removeEventListener('keydown', onKey, true);
+      clearTimeout(hideTimer.current);
+    };
+  }, [tv, bumpHideTimer, showUi]);
+
+  const focusTarget = tv && ui && !down && list.length > 0 ? (cur && list.find((x) => keyOf(x) === keyOf(cur))) ?? list[0] : null;
+  const focusTargetIdx = focusTarget ? list.indexOf(focusTarget) : -1;
+  const focusTargetMounted = focusTargetIdx >= 0 && focusTargetIdx < visibleCount;
+
+  // Deterministically lock TV remote spatial focus onto the active control whenever the drawer or Off-Air screen opens
+  useEffect(() => {
+    if (!tv) return;
+    let raf = 0;
+    let t2: number | undefined;
+    if (down) {
+      raf = requestAnimationFrame(() => {
+        try {
+          setFocus('TV_NEXT_CH');
+        } catch {}
+      });
+      t2 = window.setTimeout(() => {
+        try {
+          setFocus('TV_NEXT_CH');
+        } catch {}
+      }, 70);
+    } else if (ui && focusTarget && focusTargetMounted) {
+      const fkey = 'CH:' + keyOf(focusTarget);
+      raf = requestAnimationFrame(() => {
+        try {
+          setFocus(fkey);
+        } catch {}
+      });
+      t2 = window.setTimeout(() => {
+        try {
+          setFocus(fkey);
+        } catch {}
+      }, 70);
+    }
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(t2);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ui]);
+  }, [tv, ui, down, focusTargetMounted]);
 
   if (!channels.length)
     return (
@@ -320,112 +435,180 @@ export function Live() {
         title={t('emptyTitle')}
         sub={t('emptySub')}
         action={
-          <div className="flex flex-wrap justify-center gap-3">
+          <Zone className="flex flex-wrap justify-center gap-3">
             <Button autoFocus icon={<RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />} onPress={manualSync}>
               চ্যানেল সিঙ্ক করুন
             </Button>
             <Button variant="glass" onPress={() => nav('/servers')}>
               {t('addServer')}
             </Button>
-          </div>
+            {tv && (
+              <Button variant="ghost" icon={<ArrowLeft className="h-4 w-4" />} onPress={exitLive}>
+                {t('back')}
+              </Button>
+            )}
+          </Zone>
         }
       />
     );
 
   if (tv)
     return (
-      <div className="fixed inset-0 z-50 bg-black">
+      <div className="fixed inset-0 z-50 bg-black" onClick={() => !down && showUi()}>
         {play && !down && (
-          <Video key={play.n} ref={video} src={play.src} hls stallMs={8500} className="h-full w-full object-contain" onError={onStreamError} onMuted={() => setMuted(true)} onPlaying={() => setMuted(!!video.current?.muted)} />
+          <Video
+            key={play.n}
+            ref={video}
+            src={play.src}
+            hls
+            stallMs={5500}
+            className="h-full w-full object-contain"
+            onError={onStreamError}
+            onMuted={() => setMuted(true)}
+            onPlaying={() => setMuted(!!video.current?.muted)}
+          />
         )}
+
         {down && (
-          <div className="absolute inset-0 grid place-items-center p-6 text-center text-xl text-white/80">
-            <div className="space-y-4">
+          <Zone focusKey="TV_OFFAIR" trap className="absolute inset-0 grid place-items-center bg-black/85 p-6 text-center text-xl text-white/85">
+            <div className="space-y-5">
               <Radio className="mx-auto h-12 w-12 opacity-60" />
-              <p>{t('offAir')}</p>
-              <Zone className="flex flex-wrap justify-center gap-3">
+              <div className="text-2xl font-bold">{cur?.name}</div>
+              <p className="text-white/65">{t('offAir')}</p>
+              <div className="flex flex-wrap justify-center gap-3">
+                <Button autoFocus focusKey="TV_NEXT_CH" icon={<SkipForward className="h-5 w-5" />} onPress={playNextChannel}>
+                  পরবর্তী চ্যানেল
+                </Button>
                 {isAndroid() && (
-                  <Button icon={<Play className="h-5 w-5" />} onPress={openInVlc}>
+                  <Button focusKey="TV_VLC_CH" variant="glass" icon={<Play className="h-5 w-5" />} onPress={openInVlc}>
                     ZUBRO VLC প্লেয়ারে চালান
                   </Button>
                 )}
-                <Button variant="glass" icon={<SkipForward className="h-5 w-5" />} onPress={playNextChannel}>
-                  পরবর্তী চ্যানেল
+                <Button focusKey="TV_OPEN_LIST" variant="glass" onPress={() => (setDown(false), showUi())}>
+                  চ্যানেল তালিকা
                 </Button>
-              </Zone>
+                <Button focusKey="TV_EXIT_CH" variant="ghost" icon={<ArrowLeft className="h-5 w-5" />} onPress={exitLive}>
+                  {t('back')}
+                </Button>
+              </div>
             </div>
-          </div>
+          </Zone>
         )}
-        {!ui && banner && cur && (
-          <div key={keyOf(cur)} className="absolute left-10 top-8 flex items-center gap-4 rounded-2xl bg-black/75 px-5 py-3">
-            <div className="flex h-14 w-24 items-center justify-center overflow-hidden rounded-xl bg-white">
+
+        {!ui && !down && banner && cur && (
+          <div key={keyOf(cur)} className="pointer-events-none absolute left-10 top-8 flex items-center gap-4 rounded-2xl bg-black/80 px-5 py-3 shadow-2xl">
+            <div className="flex h-14 w-24 items-center justify-center overflow-hidden rounded-xl bg-white p-1">
               <ChannelLogo c={cur} />
             </div>
-            <span className="text-2xl font-bold">{cur.name}</span>
+            <div>
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-bd-green">
+                <span className="h-2 w-2 rounded-full bg-brand" /> LIVE TV
+              </div>
+              <div className="text-2xl font-black">{cur.name}</div>
+            </div>
           </div>
         )}
-        <Zone trap className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-10 pb-8 pt-20 ${ui ? '' : 'hidden'}`}>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            {cur && (
-              <div className="flex items-center gap-3 text-lg font-semibold">
-                <span className="h-2.5 w-2.5 rounded-full bg-brand" /> LIVE · {cur.name}
-                {serverName(cur.serverId) && <span className="text-base font-normal text-white/50">· {serverName(cur.serverId)}</span>}
-              </div>
-            )}
-            <div className="flex items-center gap-2">
-              {isAndroid() && cur && (
-                <Button variant="glass" icon={<Play className="h-4 w-4" />} onPress={openInVlc} className="text-sm">
-                  VLC প্লেয়ার
+
+        {ui && !down && (
+          <Zone focusKey="TV_LIVE_UI" trap className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/90 to-transparent px-10 pb-8 pt-20">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <Button variant="glass" icon={<ArrowLeft className="h-4 w-4" />} onPress={exitLive} className="px-4 py-2 text-sm">
+                  {t('back')}
                 </Button>
-              )}
-              <Button variant="glass" icon={<RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />} onPress={manualSync} className="text-sm">
-                সিঙ্ক
-              </Button>
-            </div>
-          </div>
-          <Zone className="no-scrollbar flex gap-2 overflow-x-auto py-1">
-            {cats.map((c) => (
-              <Chip key={c} active={c === cat} big onPress={() => setCat(c)}>
-                {c === 'all' ? `${t('allChannels')} (${channels.length})` : c}
-              </Chip>
-            ))}
-          </Zone>
-          <Zone>
-            <div
-              className="no-scrollbar mt-3 flex gap-1.5 overflow-x-auto py-2"
-              onFocusCapture={() => {
-                if (visibleCount < list.length) setVisibleCount((v) => Math.min(list.length, v + CH_PAGE));
-              }}
-            >
-              {list.slice(0, visibleCount).map((c) => (
-                <F
-                  key={c.serverId + c.id}
-                  focusKey={'CH:' + keyOf(c)}
-                  onPress={() => (tune(c, 0, false, false, true), showUi())}
-                  className={`flex w-32 shrink-0 flex-col items-center gap-1 rounded-xl p-1.5 ${cur && keyOf(cur) === keyOf(c) ? 'bg-brand/80' : 'bg-black/40'} [&.is-focused]:bg-white [&.is-focused]:text-black`}
-                >
-                  <div className="flex h-16 w-full items-center justify-center overflow-hidden rounded-lg bg-white">
-                    <ChannelLogo c={c} />
+                {cur && (
+                  <div className="flex items-center gap-2.5 text-lg font-bold">
+                    <span className="h-2.5 w-2.5 rounded-full bg-brand" /> LIVE · {cur.name}
+                    {serverName(cur.serverId) && <span className="text-base font-normal text-white/50">· {serverName(cur.serverId)}</span>}
                   </div>
-                  <span className="w-full truncate text-center text-sm font-bold">{c.name}</span>
-                </F>
-              ))}
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <Button variant="glass" icon={<SkipForward className="h-4 w-4" />} onPress={playNextChannel} className="px-4 py-2 text-sm">
+                  পরের চ্যানেল
+                </Button>
+                {isAndroid() && cur && (
+                  <Button variant="glass" icon={<Play className="h-4 w-4" />} onPress={openInVlc} className="px-4 py-2 text-sm">
+                    VLC প্লেয়ার
+                  </Button>
+                )}
+                <Button variant="glass" icon={<RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />} onPress={manualSync} className="px-4 py-2 text-sm">
+                  সিঙ্ক
+                </Button>
+                {muted && (
+                  <Button
+                    variant="primary"
+                    icon={<VolumeX className="h-4 w-4" />}
+                    onPress={() => {
+                      if (video.current) video.current.muted = false;
+                      setMuted(false);
+                    }}
+                    className="px-4 py-2 text-sm"
+                  >
+                    {t('tapSound')}
+                  </Button>
+                )}
+              </div>
             </div>
+
+            <Zone className="no-scrollbar flex gap-2 overflow-x-auto py-1">
+              {cats.map((c) => (
+                <Chip
+                  key={c}
+                  active={c === cat}
+                  big
+                  onPress={() => {
+                    setCat(c);
+                    bumpHideTimer();
+                  }}
+                >
+                  {c === 'all' ? `${t('allChannels')} (${channels.length})` : c}
+                </Chip>
+              ))}
+            </Zone>
+
+            <Zone className="no-scrollbar mt-3 flex gap-2 overflow-x-auto py-2">
+              {list.slice(0, visibleCount).map((c, idx) => {
+                const isActive = !!(cur && keyOf(cur) === keyOf(c));
+                return (
+                  <F
+                    key={c.serverId + c.id}
+                    focusKey={'CH:' + keyOf(c)}
+                    autoFocus={isActive}
+                    onFocused={() => {
+                      if (idx >= visibleCount - 8 && visibleCount < list.length) {
+                        setVisibleCount((v) => Math.min(list.length, v + TV_PAGE));
+                      }
+                    }}
+                    onPress={() => {
+                      void tune(c, 0, false, false, true);
+                      bumpHideTimer();
+                    }}
+                    className={`flex w-36 shrink-0 flex-col items-center gap-1.5 rounded-2xl p-2 ${
+                      isActive ? 'bg-brand/85 ring-2 ring-white/70' : 'bg-white/10'
+                    } [&.is-focused]:scale-105 [&.is-focused]:bg-white [&.is-focused]:text-black [&.is-focused]:ring-4 [&.is-focused]:ring-brand`}
+                  >
+                    <div className="flex h-16 w-full items-center justify-center overflow-hidden rounded-xl bg-white p-1">
+                      <ChannelLogo c={c} />
+                    </div>
+                    <span className="w-full truncate text-center text-sm font-bold">{c.name}</span>
+                  </F>
+                );
+              })}
+            </Zone>
+
+            <p className="mt-2.5 text-sm text-white/55">
+              {lang === 'bn'
+                ? 'টিপস: রিমোটের OK চাপলে তালিকা খুলবে · ফুল-স্ক্রিনে ← → বা ↑ ↓ চাপলে সাথে সাথে চ্যানেল বদলাবে · Back চাপলে তালিকা বন্ধ / বের হওয়া যাবে'
+                : 'Tip: Press OK for channel list · In fullscreen press ← → or ↑ ↓ to switch channels · Press Back to hide list or exit'}
+            </p>
           </Zone>
-          <p className="mt-3 text-sm text-white/50">← → {t('liveHintTv')}</p>
-        </Zone>
-        {muted && !down && (
-          <Button
-            variant="glass"
-            icon={<VolumeX className="h-5 w-5" />}
-            onPress={() => {
-              if (video.current) video.current.muted = false;
-              setMuted(false);
-            }}
-            className="absolute right-10 top-8"
-          >
-            {t('tapSound')}
-          </Button>
+        )}
+
+        {!ui && muted && !down && (
+          <div className="pointer-events-none absolute right-10 top-8 rounded-2xl bg-black/75 px-4 py-2.5 text-sm font-semibold text-white/90">
+            🔇 OK চেপে সাউন্ড চালু করুন
+          </div>
         )}
       </div>
     );
@@ -539,7 +722,7 @@ export function Live() {
       </Zone>
       {visibleCount < list.length && (
         <div ref={moreRef} className="mt-6 flex justify-center">
-          <Chip onPress={() => setVisibleCount((v) => Math.min(list.length, v + CH_PAGE))}>আরও চ্যানেল দেখুন ({list.length - visibleCount}+)</Chip>
+          <Chip onPress={() => setVisibleCount((v) => Math.min(list.length, v + DESKTOP_PAGE))}>আরও চ্যানেল দেখুন ({list.length - visibleCount}+)</Chip>
         </div>
       )}
     </div>

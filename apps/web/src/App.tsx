@@ -49,7 +49,7 @@ function Shell() {
   }, [ready, minTime, splash, s.turboMode]);
 
   const onboarded = s.onboarded;
-  const fullscreen = loc.pathname.startsWith('/play');
+  const fullscreen = loc.pathname.startsWith('/play') || (isTV() && loc.pathname.startsWith('/live'));
 
   const navRef = useRef(nav);
   navRef.current = nav;

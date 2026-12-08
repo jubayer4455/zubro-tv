@@ -98,14 +98,32 @@ export async function openExternal(url: string, title?: string): Promise<boolean
 }
 
 // ── Back button (Android hardware back, TV remotes) ─────────────────────────
+const backInterceptors: (() => boolean)[] = [];
+
+/** Push a temporary top-priority Back handler (e.g. close TV Live overlay before leaving page). Return true if consumed. */
+export function pushBackHandler(fn: () => boolean): () => void {
+  backInterceptors.push(fn);
+  return () => {
+    const idx = backInterceptors.lastIndexOf(fn);
+    if (idx >= 0) backInterceptors.splice(idx, 1);
+  };
+}
+
 /** Registers ONE back handler (Android back, TV remote RETURN/BACK, Esc). Returns an unsubscribe. */
 export function onBack(handler: () => void): () => void {
   let last = 0;
   const fire = () => {
     // one press = one step back, even if the platform reports it twice
     const now = Date.now();
-    if (now - last < 300) return;
+    if (now - last < 280) return;
     last = now;
+    for (let i = backInterceptors.length - 1; i >= 0; i--) {
+      try {
+        if (backInterceptors[i]()) return;
+      } catch {
+        /* ignore */
+      }
+    }
     handler();
   };
   const sub = isAndroid() ? App.addListener('backButton', fire) : null;

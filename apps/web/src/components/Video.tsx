@@ -2,6 +2,7 @@ import type Hls from 'hls.js';
 import type React from 'react';
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import { httpClient } from '../lib/http';
+import { isTV } from '../lib/platform';
 
 export interface Track {
   id: string;
@@ -229,21 +230,22 @@ export const Video = forwardRef<HTMLVideoElement | null, VideoProps>(function Vi
       loadHlsModule().then(({ default: HlsCtor }) => {
         if (cancelled) return;
         if (!HlsCtor.isSupported()) return onError?.('HLS not supported');
+        const tvDevice = isTV();
         h = new HlsCtor(
           hls
             ? {
-                // Fast Live TV channel zapping + steady buffer headroom
+                // Fast Live TV channel zapping; keep MSE back-buffer lean on 2GB-RAM Smart TVs to prevent freezes
                 enableWorker: true,
                 startFragPrefetch: true,
                 lowLatencyMode: false,
-                maxBufferLength: 16,
-                maxMaxBufferLength: 36,
-                backBufferLength: 12,
-                manifestLoadingTimeOut: 7000,
-                manifestLoadingMaxRetry: 2,
-                levelLoadingTimeOut: 7000,
-                fragLoadingTimeOut: 9000,
-                fragLoadingMaxRetry: 3,
+                maxBufferLength: tvDevice ? 10 : 16,
+                maxMaxBufferLength: tvDevice ? 18 : 36,
+                backBufferLength: tvDevice ? 4 : 12,
+                manifestLoadingTimeOut: tvDevice ? 5500 : 7000,
+                manifestLoadingMaxRetry: tvDevice ? 1 : 2,
+                levelLoadingTimeOut: tvDevice ? 5500 : 7000,
+                fragLoadingTimeOut: tvDevice ? 6500 : 9000,
+                fragLoadingMaxRetry: tvDevice ? 2 : 3,
                 renderTextTracksNatively: true,
               }
             : {
@@ -341,6 +343,9 @@ export const Video = forwardRef<HTMLVideoElement | null, VideoProps>(function Vi
       v.textTracks.removeEventListener?.('addtrack', onTT);
       v.textTracks.removeEventListener?.('change', enforce);
       na?.removeEventListener?.('addtrack', publish);
+      try {
+        v.pause();
+      } catch {}
       h?.destroy();
       hlsRef.current = null;
       v.querySelectorAll('track').forEach((t) => t.remove());
@@ -348,7 +353,9 @@ export const Video = forwardRef<HTMLVideoElement | null, VideoProps>(function Vi
       autoDone.current = false;
       chosen.current = null;
       v.removeAttribute('src');
-      v.load();
+      try {
+        v.load();
+      } catch {}
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src]);
