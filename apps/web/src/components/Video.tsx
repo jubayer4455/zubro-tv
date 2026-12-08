@@ -232,28 +232,48 @@ export const Video = forwardRef<HTMLVideoElement | null, VideoProps>(function Vi
         h = new HlsCtor(
           hls
             ? {
-                // Tuned for <0.8s Instant Live TV Channel Zapping & low memory on TVs
+                // Fast Live TV channel zapping + steady buffer headroom
                 enableWorker: true,
                 startFragPrefetch: true,
                 lowLatencyMode: false,
-                maxBufferLength: 12,
-                maxMaxBufferLength: 24,
-                backBufferLength: 10,
-                manifestLoadingTimeOut: 6500,
-                manifestLoadingMaxRetry: 1,
-                levelLoadingTimeOut: 6500,
-                fragLoadingTimeOut: 8000,
+                maxBufferLength: 16,
+                maxMaxBufferLength: 36,
+                backBufferLength: 12,
+                manifestLoadingTimeOut: 7000,
+                manifestLoadingMaxRetry: 2,
+                levelLoadingTimeOut: 7000,
+                fragLoadingTimeOut: 9000,
+                fragLoadingMaxRetry: 3,
                 renderTextTracksNatively: true,
               }
-            : { enableWorker: true, lowLatencyMode: false, maxBufferLength: 30, renderTextTracksNatively: true },
+            : {
+                // Generous VOD buffer + automatic fragment retries for zero-buffer Laptop/TV movies
+                enableWorker: true,
+                startFragPrefetch: true,
+                lowLatencyMode: false,
+                maxBufferLength: 60,
+                maxMaxBufferLength: 120,
+                backBufferLength: 30,
+                manifestLoadingMaxRetry: 3,
+                fragLoadingMaxRetry: 5,
+                fragLoadingRetryDelay: 800,
+                renderTextTracksNatively: true,
+              },
         );
         hlsRef.current = h;
         h.loadSource(src);
         h.attachMedia(v);
+        let netRetries = 0;
         h.on(HlsCtor.Events.ERROR, (_e, d) => {
           if (!d.fatal) return;
-          if (d.type === HlsCtor.ErrorTypes.MEDIA_ERROR) h?.recoverMediaError();
-          else onError?.(d.details);
+          if (d.type === HlsCtor.ErrorTypes.MEDIA_ERROR) {
+            h?.recoverMediaError();
+          } else if (d.type === HlsCtor.ErrorTypes.NETWORK_ERROR && netRetries < 2) {
+            netRetries++;
+            h?.startLoad();
+          } else {
+            onError?.(d.details);
+          }
         });
         for (const ev of [HlsCtor.Events.MANIFEST_PARSED, HlsCtor.Events.AUDIO_TRACKS_UPDATED, HlsCtor.Events.SUBTITLE_TRACKS_UPDATED, HlsCtor.Events.AUDIO_TRACK_SWITCHED]) h.on(ev, publish);
         if (autoPlay) start();
@@ -272,8 +292,34 @@ export const Video = forwardRef<HTMLVideoElement | null, VideoProps>(function Vi
     const stall = window.setTimeout(() => {
       if (!v.currentTime && v.readyState < 2) onError?.('timeout');
     }, stallMs);
+    // Smooth mid-playback stall recovery (nudge past tiny HTTP/TS buffer gaps without user seeing buffering)
+    let nudgeTimer: number | undefined;
+    const clearNudge = () => {
+      if (nudgeTimer !== undefined) {
+        clearTimeout(nudgeTimer);
+        nudgeTimer = undefined;
+      }
+    };
+    const onStallOrWait = () => {
+      if (cancelled || v.paused || !v.currentTime) return;
+      clearNudge();
+      nudgeTimer = window.setTimeout(() => {
+        if (cancelled || v.paused || v.readyState >= 3) return;
+        for (let i = 0; i < v.buffered.length; i++) {
+          const s = v.buffered.start(i);
+          if (s > v.currentTime && s - v.currentTime < 2) {
+            v.currentTime = s + 0.05;
+            break;
+          }
+        }
+        v.play().catch(() => {});
+      }, 3000);
+    };
     v.addEventListener('loadedmetadata', onMeta);
     v.addEventListener('error', onErr);
+    v.addEventListener('waiting', onStallOrWait);
+    v.addEventListener('stalled', onStallOrWait);
+    v.addEventListener('playing', clearNudge);
     const onTT = () => {
       enforce();
       publish();
@@ -286,8 +332,12 @@ export const Video = forwardRef<HTMLVideoElement | null, VideoProps>(function Vi
     return () => {
       cancelled = true;
       clearTimeout(stall);
+      clearNudge();
       v.removeEventListener('loadedmetadata', onMeta);
       v.removeEventListener('error', onErr);
+      v.removeEventListener('waiting', onStallOrWait);
+      v.removeEventListener('stalled', onStallOrWait);
+      v.removeEventListener('playing', clearNudge);
       v.textTracks.removeEventListener?.('addtrack', onTT);
       v.textTracks.removeEventListener?.('change', enforce);
       na?.removeEventListener?.('addtrack', publish);

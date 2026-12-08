@@ -122,8 +122,13 @@ public class JanalaVlcActivity extends Activity {
         setContentView(root);
 
         ArrayList<String> opts = new ArrayList<>();
-        opts.add("--network-caching=2500");
+        // Generous 8s read-ahead cache + persistent HTTP reconnect stops BDIX bitrate stutters & buffering
+        opts.add("--network-caching=8000");
+        opts.add("--file-caching=5000");
+        opts.add("--live-caching=4000");
         opts.add("--http-reconnect");
+        opts.add("--http-continuous");
+        opts.add("--http-user-agent=Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36");
         opts.add("--audio-time-stretch");
         opts.add("--freetype-rel-fontsize=16");
         opts.add("--sub-autodetect-file");
@@ -139,11 +144,13 @@ public class JanalaVlcActivity extends Activity {
 
         Media m = new Media(vlc, Uri.parse(url));
         m.setHWDecoderEnabled(true, false);
+        m.addOption(":network-caching=8000");
+        m.addOption(":clock-jitter=0");
+        m.addOption(":clock-synchro=0");
         if (startMs > 0) m.addOption(":start-time=" + (startMs / 1000.0));
         mp.setMedia(m);
         m.release();
         mp.play();
-        showHud(L("লোড হচ্ছে…", "Loading…"), 0);
         setControls(true);
         // still nothing after 25 s → let ExoPlayer try
         ui.postDelayed(() -> { if (!started) handOver(); }, 25_000);
@@ -155,19 +162,19 @@ public class JanalaVlcActivity extends Activity {
             case MediaPlayer.Event.Playing:
                 if (!started) {
                     started = true;
-                    hud.setVisibility(View.GONE);
                     addSubtitles();
                     preferLanguages();
                 }
+                if (mode == 0) ui.post(hideHud);
                 playBtn.setImageResource(R.drawable.ic_p_pause);
                 break;
             case MediaPlayer.Event.Paused:
                 playBtn.setImageResource(R.drawable.ic_p_play);
                 break;
             case MediaPlayer.Event.Buffering:
-                if (started) {
-                    if (e.getBuffering() < 100f) showHud(L("বাফার হচ্ছে ", "Buffering ") + Math.round(e.getBuffering()) + "%", 0);
-                    else if (mode == 0) ui.post(hideHud);
+                // Never pop "বাফার হচ্ছে / Buffering %" text over the center of the video
+                if (started && mode == 0 && e.getBuffering() >= 100f && hud.getVisibility() == View.VISIBLE) {
+                    ui.post(hideHud);
                 }
                 break;
             case MediaPlayer.Event.LengthChanged:
