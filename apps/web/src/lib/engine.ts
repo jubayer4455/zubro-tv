@@ -42,12 +42,23 @@ import { t } from './i18n';
 
 const ctx = (): Ctx => ({ http: httpClient() });
 const RESCAN_AFTER = 6 * 3600_000;
+/** Bumped when crawler logic changes so Android TVs immediately upgrade stale/truncated cached scans */
+const SCAN_SCHEMA = 2;
 /** old, slow TV engine → lighter background work (see isOldEngine) */
 const LITE = isOldEngine();
-/** an old TV (often 2 GB RAM, much of it used by the TV itself) keeps only the newest titles of each server */
-const LITE_PER_SERVER = 2000;
-const newestFirst = (list: RawItem[]) =>
-  LITE && list.length > LITE_PER_SERVER ? [...list].sort((a, b) => (b.addedAt ?? 0) - (a.addedAt ?? 0)).slice(0, LITE_PER_SERVER) : list;
+/** an old TV (often 2 GB RAM, much of it used by the TV itself) keeps a balanced set of newest Movies + Series per server */
+const LITE_PER_SERVER = 3500;
+function newestFirst(list: RawItem[]): RawItem[] {
+  if (!LITE || list.length <= LITE_PER_SERVER) return list;
+  const byAge = (a: RawItem, b: RawItem) => (b.addedAt ?? 0) - (a.addedAt ?? 0);
+  const series = list.filter((x) => x.type === 'series').sort(byAge);
+  const movies = list.filter((x) => x.type !== 'series').sort(byAge);
+  if (!series.length || !movies.length) return [...list].sort(byAge).slice(0, LITE_PER_SERVER);
+  const seriesQuota = Math.min(series.length, Math.floor(LITE_PER_SERVER * 0.45));
+  const movieQuota = Math.min(movies.length, LITE_PER_SERVER - seriesQuota);
+  const extraSeries = Math.min(series.length - seriesQuota, LITE_PER_SERVER - seriesQuota - movieQuota);
+  return [...series.slice(0, seriesQuota + extraSeries), ...movies.slice(0, movieQuota)];
+}
 
 const items = new Map<string, RawItem[]>();
 let metas = new Map<string, Meta | null>();
@@ -307,18 +318,26 @@ async function scanServer(s: ServerEntry) {
   useStore.setState({ scan: { active: true, server: s.name, items: 0 } });
   const fresh: RawItem[] = [];
   const old = items.get(s.id) ?? [];
+  let freshSeries = 0;
+  let firstSeriesPainted = false;
   try {
     // an old TV has a weak CPU: crawl gently and refresh the screen rarely, so the remote stays responsive
     for await (const it of conn.scan(ctx(), s, { concurrency: LITE ? 2 : 4, maxItems: LITE ? LITE_PER_SERVER : undefined })) {
       fresh.push(it);
+      if (it.type === 'series') freshSeries++;
       const firstPaint = !useStore.getState().rows.length && fresh.length === 40;
-      const step = LITE ? 1000 : 250;
-      if (firstPaint || fresh.length % step === 0) {
-        // Show new movies right away (especially on first scan), keeping older cached ones meanwhile
+      const needUrgentSeriesPaint =
+        !firstSeriesPainted &&
+        freshSeries >= 12 &&
+        !useStore.getState().catalog.some((c) => c.type === 'series');
+      const step = LITE ? 600 : 250;
+      if (firstPaint || needUrgentSeriesPaint || fresh.length % step === 0) {
+        if (needUrgentSeriesPaint) firstSeriesPainted = true;
+        // Show new movies & series right away (especially on first scan), keeping older cached ones meanwhile
         const seen = new Set(fresh.map((f) => f.ref));
         items.set(s.id, [...fresh, ...old.filter((o) => !seen.has(o.ref))]);
         useStore.setState({ scan: { active: true, server: s.name, items: fresh.length } });
-        scheduleRebuild(firstPaint ? 50 : LITE ? 15000 : 3500);
+        scheduleRebuild(firstPaint || needUrgentSeriesPaint ? 80 : LITE ? 8000 : 3500);
       }
     }
     if (!fresh.length && s.source === 'discovered') {
@@ -376,6 +395,7 @@ export async function syncAdminNow(force = false): Promise<boolean> {
           name: s.source === 'user' ? s.name : d.name,
           url: d.url,
           kind: d.kind,
+          roots: s.source === 'user' ? s.roots : d.roots ?? s.roots,
           admin: !!d.admin,
           enabled: s.userDisabled ? false : s.enabled !== false,
         };
@@ -473,14 +493,29 @@ export async function refresh(force = false) {
     await saveServers();
     rebuild();
 
-    // 3) scan (fastest first, three at a time)
-    const todo = useStore
+    // 3) scan (Live TV first, then interleave series-rich servers with lowest-latency servers across 2-3 workers)
+    const likelyHasSeries = (s: ServerEntry) =>
+      s.kind === 'flixhub' ||
+      s.kind === 'cms' ||
+      /series|tv|flix|ctgstream|ctgfun|dhaka-?flix|discoveryftp|cineplex|ftp(?:4|6|8|9|11|12)\.circleftp/i.test(s.name + ' ' + s.url);
+
+    const candidates = useStore
       .getState()
       .servers.filter((s) => s.enabled !== false && s.reachable && (force || !s.lastScan || Date.now() - s.lastScan > RESCAN_AFTER || isLiveKind(s.kind)))
       .sort((a, b) => (a.latencyMs ?? 9e9) - (b.latencyMs ?? 9e9));
+
+    const liveTodo = candidates.filter((s) => isLiveKind(s.kind));
+    const seriesTodo = candidates.filter((s) => !isLiveKind(s.kind) && likelyHasSeries(s));
+    const otherTodo = candidates.filter((s) => !isLiveKind(s.kind) && !likelyHasSeries(s));
+    const todo: ServerEntry[] = [...liveTodo];
+    for (let idx = 0; idx < Math.max(seriesTodo.length, otherTodo.length); idx++) {
+      if (seriesTodo[idx]) todo.push(seriesTodo[idx]);
+      if (otherTodo[idx]) todo.push(otherTodo[idx]);
+    }
+
     let i = 0;
     await Promise.all(
-      (LITE ? [0] : [0, 1, 2]).map(async () => {
+      (LITE ? [0, 1] : [0, 1, 2]).map(async () => {
         while (i < todo.length) await scanServer(todo[i++]);
       }),
     );
@@ -502,13 +537,22 @@ export async function init() {
   initialised = true;
 
   // Phase 1: Ultra-fast cold-start (<40ms) — load lightweight snapshot, servers, progress & cached channels first!
-  const [savedServers, prog, snapshot] = await Promise.all([
+  const [savedServers, prog, snapshot, savedSchema] = await Promise.all([
     db.get<ServerEntry[]>('servers'),
     db.get<Record<string, Progress>>('progress'),
     db.get<Row[]>('home-snapshot'),
+    db.get<number>('scan-schema'),
   ]);
   const dedupedInit = await dedupeServersList(savedServers ?? []);
   const servers = dedupedInit.servers;
+  let schemaReset = false;
+  if (savedSchema !== SCAN_SCHEMA) {
+    for (const s of servers) {
+      if (!isLiveKind(s.kind)) s.lastScan = undefined;
+    }
+    schemaReset = true;
+    void db.set('scan-schema', SCAN_SCHEMA);
+  }
   const progress = prog ?? {};
   const channels: Channel[] = [];
   await Promise.all(
@@ -526,7 +570,7 @@ export async function init() {
     channels,
     ready: true,
   });
-  if (dedupedInit.changed) void saveServers();
+  if (dedupedInit.changed || schemaReset) void saveServers();
 
   // Phase 2: Hydrate metadata & VOD server libraries in progressive batches so UI populates immediately even without a prior snapshot
   const m = await db.get<[string, Meta][]>('metas');
@@ -565,6 +609,11 @@ export async function init() {
     scheduleRebuild(500);
   });
   refresh().then(() => discover());
+  // Also start ISP server auto-discovery early if few TV/Web Series have been discovered after initial probe
+  setTimeout(() => {
+    const seriesCount = useStore.getState().catalog.filter((x) => x.type === 'series').length;
+    if (seriesCount < 20) void discover();
+  }, 6000);
   setInterval(() => (refresh(), discover()), RESCAN_AFTER);
   // Real-time Admin Panel sync: check every 25s while visible & immediately on focus
   setInterval(() => {

@@ -39,15 +39,42 @@ export async function* walkDirectory(
   const concurrency = opts.concurrency ?? 4;
   const roots = server.roots?.length ? server.roots.map((r) => resolveUrl(server.url, r)) : [server.url];
 
-  let queue: Job[] = roots.map((url) => ({ url, depth: 0, trail: [baseName(url)] }));
+  const seriesQueue: Job[] = [];
+  const otherQueue: Job[] = [];
+  const enqueue = (job: Job) => {
+    if (looksLikeSeriesContainer(job.trail.join(' / '))) seriesQueue.push(job);
+    else otherQueue.push(job);
+  };
+  for (const url of roots) enqueue({ url, depth: 0, trail: [baseName(url)] });
+
   const seen = new Set<string>();
   let emitted = 0;
+  let movieEmitted = 0;
   let done = 0;
   const buffer: RawItem[] = [];
+  // When maxItems is capped (e.g. LITE Android TV), reserve 40% capacity for Series folders whenever Series folders exist
+  const seriesReserve = maxItems < 20000 ? Math.floor(maxItems * 0.4) : 0;
+  const movieSoftCap = maxItems - seriesReserve;
+  const batchSize = Math.max(concurrency * 3, 8);
 
-  while (queue.length && emitted < maxItems && !opts.signal?.aborted) {
-    const batch = queue;
-    queue = [];
+  while ((seriesQueue.length || otherQueue.length) && emitted < maxItems && !opts.signal?.aborted) {
+    const batch: Job[] = [];
+    const moviesAtSoftCap = seriesReserve > 0 && movieEmitted >= movieSoftCap && seriesQueue.length > 0;
+    if (moviesAtSoftCap) {
+      while (batch.length < batchSize && seriesQueue.length) batch.push(seriesQueue.shift()!);
+    } else if (otherQueue.length && otherQueue[0].depth <= 1 && !seriesQueue.length) {
+      // Expand root / top-level disk directories quickly so all Movie & Series roots are discovered first
+      while (batch.length < Math.max(batchSize, 16) && otherQueue.length && otherQueue[0].depth <= 1) {
+        batch.push(otherQueue.shift()!);
+      }
+    } else {
+      // Interleave Series folders and Movie/other folders 1-for-1 so Series populate immediately
+      while (batch.length < batchSize && (seriesQueue.length || otherQueue.length)) {
+        if (seriesQueue.length) batch.push(seriesQueue.shift()!);
+        if (batch.length < batchSize && otherQueue.length) batch.push(otherQueue.shift()!);
+      }
+    }
+
     await pool(
       batch,
       concurrency,
@@ -67,7 +94,7 @@ export async function* walkDirectory(
           if (e.isDir) {
             if (isJunkFolder(e.name)) continue;
             if (job.depth < maxDepth && !isTitleFolder(e.name)) {
-              queue.push({ url: e.url, depth: job.depth + 1, trail: [...job.trail, e.name] });
+              enqueue({ url: e.url, depth: job.depth + 1, trail: [...job.trail, e.name] });
               continue;
             }
             const p = parseName(e.name);
@@ -123,15 +150,37 @@ export async function* walkDirectory(
           }
         }
         for (const g of looseEpisodes.values()) buffer.push({ ...g.item, files: g.files });
-        opts.onProgress?.({ server: server.name, done, queued: queue.length, items: emitted + buffer.length });
+        opts.onProgress?.({
+          server: server.name,
+          done,
+          queued: seriesQueue.length + otherQueue.length,
+          items: emitted + buffer.length,
+        });
       },
       opts.signal,
     );
-    // newest grouping folders first on the next level
+
+    // Yield Series items first when buffer has both, and respect movieSoftCap while Series folders remain queued
+    const deferredMovies: RawItem[] = [];
     while (buffer.length && emitted < maxItems) {
+      const it = buffer.shift()!;
+      if (it.type === 'movie' && seriesReserve > 0 && movieEmitted >= movieSoftCap && seriesQueue.length > 0) {
+        deferredMovies.push(it);
+        continue;
+      }
       emitted++;
-      yield buffer.shift()!;
+      if (it.type === 'movie') movieEmitted++;
+      yield it;
     }
+    // If Series queue finished with spare capacity under maxItems, release any deferred movies
+    if (!seriesQueue.length && deferredMovies.length) {
+      while (deferredMovies.length && emitted < maxItems) {
+        emitted++;
+        movieEmitted++;
+        yield deferredMovies.shift()!;
+      }
+    }
+    buffer.length = 0;
   }
 }
 

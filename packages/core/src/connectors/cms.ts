@@ -97,9 +97,11 @@ export const cms: Connector = {
     };
 
     // 1) newest first: home page + load_more endpoint (CinePlex)
+    // Reserve 45% of maxItems for TV Series categories so capped Android TV scans never starve out Series
+    const loadMoreCap = max < 20000 ? Math.ceil(max * 0.55) : 20000;
     yield* emit(parseCards(home.text, homeBase), '', false);
     if (/load_more_movies\.php/.test(home.text)) {
-      for (let offset = 0; offset < 20000 && seen.size < max; offset += 24) {
+      for (let offset = 0; offset < 20000 && seen.size < loadMoreCap; offset += 24) {
         if (opts.signal?.aborted) return;
         let cards: Card[] = [];
         try {
@@ -114,20 +116,21 @@ export const cms: Connector = {
       }
     }
 
-    // 2) every category, paginated, to attach categories & catch older titles
+    // 2) every category, paginated — crawl TV/Web Series categories FIRST so Series appear immediately!
     const cats = new Map<string, string>();
     for (const a of anchors(home.text, homeBase)) {
       if (new URL(a.href).origin !== new URL(homeBase).origin) continue;
       if (CATEGORY.test(a.href) && a.text && a.text.length < 60) cats.set(a.href, a.text);
     }
-    const catList = [...cats.entries()];
+    const isSeriesCat = ([href, label]: [string, string]) => /tcategory|tv|series|show|drama/i.test(href + ' ' + label);
+    const catList = [...cats.entries()].sort((a, b) => Number(isSeriesCat(b)) - Number(isSeriesCat(a)));
     const pending: RawItem[] = [];
     let done = 0;
     await pool(
       catList,
       opts.concurrency ?? 3,
       async ([href, label]) => {
-        const series = /tcategory|tv|series|show/i.test(href + ' ' + label);
+        const series = isSeriesCat([href, label]);
         for (let page = 1; page <= 300; page++) {
           if (opts.signal?.aborted || seen.size >= max) return;
           const url = page === 1 ? href : href + (href.includes('?') ? '&' : '?') + 'page=' + page;
@@ -135,7 +138,7 @@ export const cms: Connector = {
           const cards = parseCards(r.text, homeBase);
           let fresh = 0;
           for (const c of cards) {
-            if (seen.has(c.ref)) continue;
+            if (seen.has(c.ref) || seen.size >= max) continue;
             seen.add(c.ref);
             fresh++;
             pending.push(toItem(server, c, label, series));

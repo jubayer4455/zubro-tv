@@ -378,9 +378,15 @@ export default async function handler(req, res) {
             ? /\.m3u8?$/i.test(u)
               ? 'm3u'
               : 'livetv'
-            : /dhaka-flix|discoveryftp/i.test(u)
-              ? 'h5ai'
-              : 'autoindex';
+            : /flixhub/i.test(u)
+              ? 'flixhub'
+              : /cineplex/i.test(u)
+                ? 'cms'
+                : /:8096\b|ctgstream|jellyfin/i.test(u)
+                  ? 'jellyfin'
+                  : /dhaka-flix|discoveryftp|ftp(?:[3489]|11|12)\.circleftp/i.test(u)
+                    ? 'h5ai'
+                    : 'autoindex';
         servers.push({
           id: 's_' + hashId(u),
           url: u,

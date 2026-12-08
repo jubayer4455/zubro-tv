@@ -1,10 +1,11 @@
 import { byCategory, freshness } from '@janala/core';
 import { setFocus } from '@noriginmedia/norigin-spatial-navigation';
-import { Clapperboard, Radio, Server } from 'lucide-react';
+import { Clapperboard, Radio, RefreshCw, Server } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { TitleCard } from '../components/TitleCard';
-import { Button, Chip, Empty, Zone } from '../components/ui';
+import { Button, Chip, Empty, Spinner, Zone } from '../components/ui';
+import { refresh } from '../lib/engine';
 import { canBrowseServers } from '../lib/http';
 import { t, useLang } from '../lib/i18n';
 import { useStore } from '../lib/store';
@@ -31,6 +32,8 @@ export function Browse() {
   const { id = 'movies' } = useParams();
   const catalog = useStore((s) => s.catalog);
   const rows = useStore((s) => s.rows);
+  const scan = useStore((s) => s.scan);
+  const discovery = useStore((s) => s.discovery);
   // the chosen category lives in the address (…/browse/movies?cat=South%20Indian), so coming back
   // from a movie returns to the same category instead of "All"
   const [params, setParams] = useSearchParams();
@@ -124,11 +127,73 @@ export function Browse() {
           ))}
         </Zone>
       )}
-      <Zone className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(7.4rem,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(9.4rem,1fr))] md:gap-4">
-        {list.slice(0, limit).map((tt, i) => (
-          <TitleCard key={tt.key} title={tt} index={i} focusKey={'B:' + tt.key} />
-        ))}
-      </Zone>
+      {list.length === 0 ? (
+        <div className="mt-10 rounded-2xl border border-white/10 bg-white/[0.03] px-6 py-14 text-center">
+          {cat !== 'all' ? (
+            <div className="mx-auto flex max-w-md flex-col items-center gap-4">
+              <p className="text-base text-white/75">
+                {lang === 'bn' ? 'এই ক্যাটাগরিতে এখনো কোনো টাইটেল পাওয়া যায়নি।' : 'No titles found in this category yet.'}
+              </p>
+              <Zone className="flex flex-wrap justify-center gap-3">
+                <Button autoFocus onPress={() => setCat('all')}>
+                  {lang === 'bn' ? 'সব দেখুন' : 'Show All'}
+                </Button>
+              </Zone>
+            </div>
+          ) : scan.active || discovery?.active ? (
+            <div className="mx-auto flex max-w-md flex-col items-center gap-3">
+              <Spinner className="h-8 w-8 text-white" />
+              <h2 className="text-lg font-bold">
+                {type === 'series'
+                  ? lang === 'bn'
+                    ? 'টিভি ও ওয়েব সিরিজ স্ক্যান হচ্ছে…'
+                    : 'Scanning servers for TV & Web Series…'
+                  : lang === 'bn'
+                    ? 'সার্ভার স্ক্যান হচ্ছে…'
+                    : 'Scanning BDIX servers…'}
+              </h2>
+              <p className="text-sm text-white/60">
+                {scan.server
+                  ? `${scan.server}${scan.items ? ` · ${scan.items.toLocaleString()}` : ''}`
+                  : discovery?.active
+                    ? `${discovery.done}/${discovery.total} servers`
+                    : ''}
+              </p>
+            </div>
+          ) : (
+            <div className="mx-auto flex max-w-md flex-col items-center gap-4">
+              <h2 className="text-lg font-bold">
+                {type === 'series'
+                  ? lang === 'bn'
+                    ? 'এখনো কোনো সিরিজ পাওয়া যায়নি'
+                    : 'No TV & Web Series loaded yet'
+                  : lang === 'bn'
+                    ? 'এখনো কোনো টাইটেল পাওয়া যায়নি'
+                    : 'No titles loaded yet'}
+              </h2>
+              <p className="text-sm text-white/60">
+                {lang === 'bn'
+                  ? 'আপনার ISP-এর BDIX সার্ভারগুলো আবার স্ক্যান করুন অথবা সার্ভার লিস্ট থেকে নতুন FTP সার্ভার যুক্ত করুন।'
+                  : 'Rescan your ISP BDIX servers or add your ISP FTP server from Servers.'}
+              </p>
+              <Zone className="flex flex-wrap justify-center gap-3">
+                <Button autoFocus icon={<RefreshCw className="h-4 w-4" />} onPress={() => void refresh(true)}>
+                  {lang === 'bn' ? 'আবার স্ক্যান করুন' : 'Rescan Servers'}
+                </Button>
+                <Button variant="glass" icon={<Server className="h-4 w-4" />} onPress={() => nav('/servers')}>
+                  {t('servers')}
+                </Button>
+              </Zone>
+            </div>
+          )}
+        </div>
+      ) : (
+        <Zone className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(7.4rem,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(9.4rem,1fr))] md:gap-4">
+          {list.slice(0, limit).map((tt, i) => (
+            <TitleCard key={tt.key} title={tt} index={i} focusKey={'B:' + tt.key} />
+          ))}
+        </Zone>
+      )}
       {list.length > limit && (
         <div ref={moreRef} className="mt-8 flex justify-center">
           <Chip onPress={() => setLimit(limit + PAGE)}>{lang === 'bn' ? 'আরও দেখুন' : 'Load more'}</Chip>

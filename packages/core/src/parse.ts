@@ -61,7 +61,7 @@ export function parseName(raw: string): ParsedName {
 
   // Year: prefer "(2025)" style, then a free-standing 19xx/20xx that isn't the whole name
   let year: number | undefined;
-  const yParen = s.match(/[([]\s*(?:TV (?:Mini )?Series\s*)?((?:19|20)\d{2})\s*(?:[–-]\s*(?:(?:19|20)\d{2})?\s*)?[)\]]/i);
+  const yParen = s.match(/[([]\s*(?:(?:TV|Web)[ .-]+(?:Mini[ .-]*)?Series\s*)?((?:19|20)\d{2})\s*(?:[–-]\s*(?:(?:19|20)\d{2})?\s*)?[)\]]/i);
   const yFree = [...s.matchAll(/(?:^|[\s._-])((?:19|20)\d{2})(?=$|[\s._)\]-])/g)].map((m) => m[1]);
   if (yParen) year = +yParen[1];
   else if (yFree.length) year = +yFree[yFree.length > 1 ? yFree.length - 1 : 0];
@@ -106,27 +106,41 @@ export function titleKey(title: string, year: number | undefined, type: string):
   return `${type}:${t}:${year ?? ''}`;
 }
 
-/** Is this folder name just a grouping folder ("2025", "(2024) 1080p", "1995 & Before", "Season 1")? */
+const COLLECTION_NOUN =
+  /\b(movies|movie\s+(?:series|collections?)|(?:tv|web)\s*(?:&|and)?\s*(?:tv\s+|web\s+)?(?:series|shows?)|tv\s*shows?|dramas?|k-?dramas?|serials?|animes?|animations?|cartoons?|documentaries|collections?)\b/i;
+
+const CATEGORY_TOKENS =
+  /\b(all|new|recent|latest|old|classic|popular|top|best|imdb\s*top\s*\d*|dubbed|dual\s*audio|multi\s*audio|subbed|hd|uhd|fhd|4k|3d|2160p|1080p|720p|480p|part\s*[-#]?\s*(?:\d+|one|two|three|four|five)|english|hollywood|hindi|bollywood|bangla|bengali|kolkata|bangladeshi|indian|south(?:\s*indian)?|tamil|telugu|malayalam|kannada|korean|japanese|chinese|turkish|pakistani|punjabi|arabic|spanish|asian|european|foreign(?:\s*language)?|world|international|movies|movie\s+series|movie\s+collections?|tv|web|series|shows?|dramas?|k-?dramas?|serials?|animes?|animations?|animated|cartoons?|kids|kidz|documentar(?:y|ies)|collections?|awards?|before|and|(?:19|20)\d{2})\b/gi;
+
+/** Is this folder name just a grouping folder ("2025", "(2024) 1080p", "English Movies (2016)", "Hindi Web Series (2025)", "Season 1")? */
 export function isGroupingFolder(name: string): boolean {
   const n = name.trim();
-  return (
-    /^\(?\s*(19|20)\d{2}\s*\)?\s*(1080p|720p|480p|2160p|4k)?\s*(&\s*before|and\s*before)?$/i.test(n) ||
-    /^(19|20)\d{2}\s*[-–]\s*(19|20)\d{2}$/.test(n) ||
+  if (
+    /^\(?\s*(19|20)\d{2}\s*\)?\s*(1080p|720p|480p|2160p|4k)?\s*(&\s*(before|old)|and\s*(before|old))?$/i.test(n) ||
+    /^\(?\s*(19|20)\d{2}\s*[-–]\s*(19|20)\d{2}\s*\)?$/.test(n) ||
     /^(season|s)\s*\d{1,2}$/i.test(n) ||
     /^[a-z0-9]$/i.test(n) ||
     /^(#|0-9|a-z|[a-z]\s*-\s*[a-z])$/i.test(n) ||
     /^(1080p|720p|480p|2160p|4k|hd|uhd|full ?hd)$/i.test(n)
-  );
+  ) {
+    return true;
+  }
+  if (COLLECTION_NOUN.test(n)) {
+    const rest = n.replace(CATEGORY_TOKENS, ' ').replace(/[\s()[\]&+,./–_-]+/g, '');
+    if (rest.length === 0) return true;
+  }
+  return false;
 }
 
 /** Folders that never contain films/series. */
 export function isJunkFolder(name: string): boolean {
   const n = name.trim();
-  // whole-name match only: "Blind Game (2026)" is a movie, "PC Games" is not
+  // whole-name / collection match only: "Blind Game (2026)" and "Squid Game" are titles, "PC Games" / "GAMES [PART TWO]" are not
   return (
     /^(pc |android |console |computer |kids |racing |strategy )?(games?|softwares?|apps?|applications?)$/i.test(n) ||
-    /^(e-?books?|comics?|tutorials?|tutorials? (&|and) training|training|music|audiophile music|drivers?|os|windows|linux|mac ?os|smart ?phone|z?pending|_h5ai|cgi-bin|node_modules|vendor|assets|css|js|wp-content|wp-includes|\.git|icons?|lost\+found|subtitles?|islamic content)$/i.test(n) ||
-    /\b(software|e-?books?)\b/i.test(n)
+    /^games(\s|\[|-|_|$)/i.test(n) ||
+    /^(e-?books?|comics?|tutorials?|tutorials? (&|and) training|training|music|audiophile music|drivers?|os|windows|linux|mac ?os|smart ?phone|z?pending|_h5ai|cgi-bin|node_modules|vendor|assets|css|js|wp-content|wp-includes|\.git|icons?|lost\+found|subtitles?|islamic content|pdf|backups?|backup_[\w-]+|emby-server-temp-file|kene backup)$/i.test(n) ||
+    /\b(software|e-?books?|firmwares?|firmwear)\b/i.test(n)
   );
 }
 
@@ -157,5 +171,11 @@ export function categorize(...texts: (string | undefined)[]): string[] {
 }
 
 export function looksLikeSeriesContainer(path: string): boolean {
-  return /\b(tv|web)[ &-]*(series|shows?)\b|\bseries\b|\bserials?\b|\bseason\b|\bdrama\b|\banime & cartoon tv\b/i.test(path);
+  return path.split('/').some((raw) => {
+    const seg = raw.trim();
+    if (!seg || /\bmovies?\s+series\b/i.test(seg)) return false;
+    return /\b(tv|web)[ &.-]*(series|shows?)\b|\bseries\b|\bserials?\b|\bseason\b|\bk?-?dramas?\b|\bmini[ -]?series\b|\btv\s*shows?\b|\banime & cartoon tv\b/i.test(
+      seg,
+    );
+  });
 }

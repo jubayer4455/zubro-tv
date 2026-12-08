@@ -40,22 +40,26 @@ export const flixhub: Connector = {
     const root = new URL('/', server.url).toString();
     const home = await getText(ctx, root);
     const sections = new Map<string, string>([
-      [new URL('/movies', root).toString(), 'Movies'],
       [new URL('/tv-shows', root).toString(), 'TV Series'],
+      [new URL('/movies', root).toString(), 'Movies'],
     ]);
     for (const a of anchors(home.text, root)) {
-      if (/\/(movies|tv-shows|kidztime)(\?category=[^#]*)?$/i.test(a.href) && a.text.length < 40) sections.set(a.href, a.text);
+      if (/\/(movies|tv-shows|kidztime)(\?category=[^#]*)?$/i.test(a.href) && a.text.length < 40) {
+        if (!sections.has(a.href)) sections.set(a.href, a.text);
+      }
     }
     const seen = new Set<string>();
-    const items: RawItem[] = [];
-    const push = (cards: ReturnType<typeof parseFlixCards>, label: string) => {
-      let fresh = 0;
+    let movieCount = 0;
+    const movieSoftCap = max < 20000 ? Math.ceil(max * 0.6) : max;
+    const toRawItems = (cards: ReturnType<typeof parseFlixCards>, label: string, allowMoviesOverCap: boolean): RawItem[] => {
+      const batch: RawItem[] = [];
       for (const c of cards) {
         if (seen.has(c.ref) || seen.size >= max) continue;
+        if (c.type === 'movie' && !allowMoviesOverCap && movieCount >= movieSoftCap) continue;
         seen.add(c.ref);
-        fresh++;
+        if (c.type === 'movie') movieCount++;
         const p = parseName(c.title);
-        items.push({
+        batch.push({
           serverId: server.id,
           ref: c.ref,
           title: p.title || c.title,
@@ -66,23 +70,42 @@ export const flixhub: Connector = {
           quality: p.quality,
         });
       }
-      return fresh;
+      return batch;
     };
-    push(parseFlixCards(home.text, root), 'Trending');
-    yield* items.splice(0);
-    await pool(
-      [...sections.entries()],
-      2,
-      async ([href, label]) => {
-        for (let page = 1; page <= 500 && seen.size < max; page++) {
-          if (opts.signal?.aborted) return;
+
+    yield* toRawItems(parseFlixCards(home.text, root), 'Trending', true);
+
+    // Order sections so /tv-shows sections alternate with /movies sections and yield progressively page-by-page
+    const allSecs = [...sections.entries()];
+    const tvSecs = allSecs.filter(([h]) => /\/tv-shows/i.test(h));
+    const mvSecs = allSecs.filter(([h]) => !/\/tv-shows/i.test(h));
+    const ordered: [string, string][] = [];
+    for (let idx = 0; idx < Math.max(tvSecs.length, mvSecs.length); idx++) {
+      if (tvSecs[idx]) ordered.push(tvSecs[idx]);
+      if (mvSecs[idx]) ordered.push(mvSecs[idx]);
+    }
+
+    let remainingTvSecs = tvSecs.length;
+    for (const [href, label] of ordered) {
+      if (seen.size >= max || opts.signal?.aborted) break;
+      const isTv = /\/tv-shows/i.test(href);
+      if (isTv) remainingTvSecs--;
+      const maxPages = max < 20000 ? (isTv ? 60 : 80) : 500;
+      for (let page = 1; page <= maxPages && seen.size < max; page++) {
+        if (opts.signal?.aborted) return;
+        if (!isTv && movieCount >= movieSoftCap && remainingTvSecs > 0) break;
+        try {
           const r = await getText(ctx, href + (href.includes('?') ? '&' : '?') + 'page=' + page);
-          if (!push(parseFlixCards(r.text, root), label)) break;
+          // Note: FlixHub's /tv-shows page sidebar also lists a few trending /watch/movie/ links; keep /tv-shows focused on series
+          const cards = parseFlixCards(r.text, root).filter((c) => (isTv ? c.type === 'series' : true));
+          const fresh = toRawItems(cards, label, remainingTvSecs === 0);
+          if (!fresh.length) break;
+          yield* fresh;
+        } catch {
+          break;
         }
-      },
-      opts.signal,
-    );
-    yield* items;
+      }
+    }
   },
 
   async resolve(ctx, server, item) {

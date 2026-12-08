@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { categorize, isGroupingFolder, parseName, titleKey } from '../src/parse';
+import { categorize, isGroupingFolder, isJunkFolder, looksLikeSeriesContainer, parseName, titleKey } from '../src/parse';
 import { banglaToLatin, search } from '../src/search';
 import { buildCatalog, buildRows } from '../src/catalog';
 import { isAllowedServerUrl, stripSecrets, extractSession, isForbiddenHost } from '../src/net';
@@ -44,9 +44,39 @@ describe('parseName (real BDIX names)', () => {
   it('cam rip tagged', () => {
     expect(parseName('Gunmaaster G9 (2026) 1080p CAMRip.mp4').tags).toContain('CAM');
   });
-  it('grouping folders', () => {
-    for (const n of ['(2025) 1080p', '2026', '(1995) 1080p & Before', 'Season 1', 'A']) expect(isGroupingFolder(n)).toBe(true);
-    expect(isGroupingFolder('Jailer 2 (2026)')).toBe(false);
+  it('grouping folders (including year-tagged BDIX category folders)', () => {
+    for (const n of [
+      '(2025) 1080p',
+      '2026',
+      '(1995) 1080p & Before',
+      'Season 1',
+      'A',
+      'English Movies (2016)',
+      'English Movies (2014 & Old)',
+      'Hindi Web Series (2025)',
+      'Korean TV & Web Series (2023-2025)',
+      '4K Movies Collection',
+      'IMDb Top 250 Movies',
+      'TV SERIES [PART-2]',
+    ]) {
+      expect(isGroupingFolder(n), n).toBe(true);
+    }
+    for (const title of [
+      'Jailer 2 (2026)',
+      'Scary Movie (2000)',
+      'The Lego Movie (2014)',
+      '18 Again (TV Series 2020) 720p [Dual Audio]',
+      '11.22.63 (TV Mini-Series 2016)',
+    ]) {
+      expect(isGroupingFolder(title), title).toBe(false);
+    }
+    expect(parseName('11.22.63 (TV Mini-Series 2016)').title).toBe('11 22 63');
+    expect(parseName('11.22.63 (TV Mini-Series 2016)').year).toBe(2016);
+    expect(looksLikeSeriesContainer('disk5 / MOVIE SERIES')).toBe(false);
+    expect(looksLikeSeriesContainer('disk5 / TV SERIES [PART-3]')).toBe(true);
+    expect(isJunkFolder('GAMES [PART TWO]')).toBe(true);
+    expect(isJunkFolder('Squid Game (TV Series 2021)')).toBe(false);
+    expect(isJunkFolder('Blind Game (2026)')).toBe(false);
   });
   it('categories from DhakaFlix paths', () => {
     expect(categorize('DHAKA-FLIX-7 / Kolkata Bangla Movies')).toContain('Bangla');
@@ -155,7 +185,7 @@ describe('relative media sources (CinePlex 2026 layout)', () => {
   });
 });
 
-import { attachSubs } from '../src/connectors/dirwalk';
+import { attachSubs, walkDirectory } from '../src/connectors/dirwalk';
 describe('subtitles next to videos', () => {
   it('matches .srt files to their video and names the language', () => {
     const files = [
@@ -174,5 +204,38 @@ describe('subtitles next to videos', () => {
     const files = [{ url: 'http://x/a.mkv', name: 'a.mkv' }];
     attachSubs(files, [{ name: 'English.srt', url: 'http://x/English.srt', isDir: false }] as never);
     expect(files[0]).toMatchObject({ subs: [{ url: 'http://x/English.srt' }] });
+  });
+
+  it('never starves TV Series when maxItems is capped on Android TV LITE scans', async () => {
+    const tree: Record<string, { name: string; url: string; isDir: boolean }[]> = {
+      'http://x/': [
+        { name: 'disk1', url: 'http://x/disk1/', isDir: true },
+        { name: 'disk9', url: 'http://x/disk9/', isDir: true },
+      ],
+      'http://x/disk1/': [{ name: 'English Movies (2025)', url: 'http://x/disk1/movies/', isDir: true }],
+      'http://x/disk9/': [{ name: 'TV SERIES [PART-2]', url: 'http://x/disk9/series/', isDir: true }],
+      'http://x/disk1/movies/': Array.from({ length: 40 }, (_, i) => ({
+        name: `Blockbuster ${i + 1} (2025)`,
+        url: `http://x/disk1/movies/m${i + 1}/`,
+        isDir: true,
+      })),
+      'http://x/disk9/series/': Array.from({ length: 15 }, (_, i) => ({
+        name: `Hit Show ${i + 1} (TV Series 2025)`,
+        url: `http://x/disk9/series/s${i + 1}/`,
+        isDir: true,
+      })),
+    };
+    const out: RawItem[] = [];
+    for await (const it of walkDirectory(
+      { http: async () => ({ status: 200, url: '', headers: {}, text: '' }) },
+      { id: 'x', name: 'Mock', url: 'http://x/', kind: 'autoindex', source: 'user' },
+      async (_c, u) => tree[u] ?? [],
+      { maxItems: 20, concurrency: 2 },
+    )) {
+      out.push(it);
+    }
+    expect(out).toHaveLength(20);
+    expect(out.filter((x) => x.type === 'series').length).toBeGreaterThanOrEqual(8);
+    expect(out.filter((x) => x.type === 'movie').length).toBeGreaterThanOrEqual(5);
   });
 });

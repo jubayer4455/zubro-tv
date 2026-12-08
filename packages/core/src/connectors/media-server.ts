@@ -66,35 +66,59 @@ export const mediaServer = (kind: 'emby' | 'jellyfin'): Connector => ({
     const base = apiBase(server);
     const limit = 200;
     const max = opts.maxItems ?? 50000;
-    for (let start = 0; start < max; start += limit) {
-      if (opts.signal?.aborted) return;
-      const q = new URLSearchParams({
-        IncludeItemTypes: 'Movie,Series',
-        Recursive: 'true',
-        SortBy: 'DateCreated',
-        SortOrder: 'Descending',
-        Fields: 'ProductionYear,DateCreated,Genres,Path',
-        StartIndex: String(start),
-        Limit: String(limit),
-      });
-      const page = await getJson<{ Items: MBItem[]; TotalRecordCount: number }>(ctx, `${base}Users/${server.secret!.userId}/Items?${q}`, {
-        headers: authHeaders(server),
-      });
-      for (const it of page.Items) {
-        const item: RawItem = {
-          serverId: server.id,
-          ref: it.Id,
-          title: it.Name,
-          year: it.ProductionYear,
-          type: it.Type === 'Series' ? 'series' : 'movie',
-          categories: categorize(it.Path, (it.Genres ?? []).join(' ')),
-          addedAt: it.DateCreated ? Date.parse(it.DateCreated) : undefined,
-          poster: it.ImageTags?.Primary ? `${base}Items/${it.Id}/Images/Primary?maxWidth=400&tag=${it.ImageTags.Primary}` : undefined,
-        };
-        yield item;
+    // Fetch Series and Movies in interleaved pages so TV & Web Series appear in <1s even when maxItems is capped on Android TV
+    const streams: { itemType: 'Series' | 'Movie'; start: number; done: boolean; cap: number }[] = [
+      { itemType: 'Series', start: 0, done: false, cap: max < 20000 ? Math.ceil(max * 0.45) : max },
+      { itemType: 'Movie', start: 0, done: false, cap: max },
+    ];
+    let emitted = 0;
+    const toRaw = (it: MBItem): RawItem => ({
+      serverId: server.id,
+      ref: it.Id,
+      title: it.Name,
+      year: it.ProductionYear,
+      type: it.Type === 'Series' ? 'series' : 'movie',
+      categories: categorize(it.Path, (it.Genres ?? []).join(' ')),
+      addedAt: it.DateCreated ? Date.parse(it.DateCreated) : undefined,
+      poster: it.ImageTags?.Primary ? `${base}Items/${it.Id}/Images/Primary?maxWidth=400&tag=${it.ImageTags.Primary}` : undefined,
+    });
+
+    while (emitted < max && streams.some((s) => !s.done)) {
+      for (const st of streams) {
+        if (st.done || emitted >= max) continue;
+        if (opts.signal?.aborted) return;
+        // Once Series reaches its soft cap while Movies still have items, let Movies take the remaining budget (and vice versa)
+        const otherActive = streams.some((o) => o !== st && !o.done);
+        if (st.itemType === 'Series' && otherActive && st.start >= st.cap) continue;
+
+        const batchLimit = Math.min(limit, max - emitted);
+        const q = new URLSearchParams({
+          IncludeItemTypes: st.itemType,
+          Recursive: 'true',
+          SortBy: 'DateCreated',
+          SortOrder: 'Descending',
+          Fields: 'ProductionYear,DateCreated,Genres,Path',
+          StartIndex: String(st.start),
+          Limit: String(batchLimit),
+        });
+        const page = await getJson<{ Items: MBItem[]; TotalRecordCount: number }>(ctx, `${base}Users/${server.secret!.userId}/Items?${q}`, {
+          headers: authHeaders(server),
+        });
+        for (const it of page.Items) {
+          if (emitted >= max) break;
+          emitted++;
+          yield toRaw(it);
+        }
+        st.start += page.Items.length;
+        opts.onProgress?.({ server: server.name, done: emitted, queued: 0, items: emitted });
+        if (!page.Items.length || st.start >= page.TotalRecordCount) st.done = true;
       }
-      opts.onProgress?.({ server: server.name, done: start + page.Items.length, queued: 0, items: start + page.Items.length });
-      if (start + limit >= page.TotalRecordCount) return;
+      // If Series hit its soft cap and Movies are still active, avoid spinning on Series until Movies finish
+      if (streams[0] && !streams[0].done && streams[0].start >= streams[0].cap && streams[1] && !streams[1].done) {
+        streams[0].cap = max; // allow Series to use any leftover capacity after Movies finish
+        // focus remaining iterations on Movies first
+        streams.reverse();
+      }
     }
   },
   async resolve(ctx, server, item) {

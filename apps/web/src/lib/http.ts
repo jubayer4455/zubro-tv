@@ -4,19 +4,63 @@ import { fetchClient, MAX_BODY, type HttpClient, type HttpResponse } from '@jana
 import { platform } from './platform';
 import { settings } from './settings';
 
+function normalizeReqHeaders(h?: Record<string, string>): Record<string, string> | undefined {
+  if (!h) return undefined;
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(h)) {
+    const lk = k.toLowerCase();
+    // CapacitorHttpUrlConnection checks exact "Content-Type" case when writing POST bodies
+    const key = lk === 'content-type' ? 'Content-Type' : lk === 'accept' ? 'Accept' : k;
+    out[key] = v;
+  }
+  return out;
+}
+
 const nativeClient: HttpClient = async (req) => {
-  const res = await CapacitorHttp.request({
-    url: req.url,
-    method: req.method ?? 'GET',
-    headers: req.headers,
-    data: req.body,
-    responseType: 'text',
-    connectTimeout: req.timeoutMs ?? 15000,
-    readTimeout: req.timeoutMs ?? 15000,
-  });
-  const headers: Record<string, string> = {};
-  for (const [k, v] of Object.entries(res.headers ?? {})) headers[k.toLowerCase()] = String(v);
-  return { status: res.status, url: res.url || req.url, headers, text: typeof res.data === 'string' ? res.data : JSON.stringify(res.data) };
+  let url = req.url;
+  let method = req.method ?? 'GET';
+  let body = req.body;
+  let reqHeaders = normalizeReqHeaders(req.headers);
+
+  // Android's HttpURLConnection (used by CapacitorHttp) does NOT follow http <-> https redirects automatically.
+  // Follow up to 5 redirect hops manually so BDIX servers upgrading http:// -> https:// work reliably on Android TV.
+  for (let hop = 0; hop < 5; hop++) {
+    const res = await CapacitorHttp.request({
+      url,
+      method,
+      headers: reqHeaders,
+      data: body,
+      responseType: 'text',
+      connectTimeout: req.timeoutMs ?? 15000,
+      readTimeout: req.timeoutMs ?? 15000,
+    });
+    const headers: Record<string, string> = {};
+    for (const [k, v] of Object.entries(res.headers ?? {})) {
+      if (k) headers[k.toLowerCase()] = String(v);
+    }
+    const loc = headers['location'];
+    if (loc && (res.status === 301 || res.status === 302 || res.status === 303 || res.status === 307 || res.status === 308)) {
+      const nextUrl = new URL(loc, res.url || url).toString();
+      if (nextUrl !== url) {
+        url = nextUrl;
+        if (res.status === 301 || res.status === 302 || res.status === 303) {
+          if (method === 'POST') {
+            method = 'GET';
+            body = undefined;
+            if (reqHeaders) {
+              const copy = { ...reqHeaders };
+              delete copy['Content-Type'];
+              reqHeaders = copy;
+            }
+          }
+        }
+        continue;
+      }
+    }
+    const text = typeof res.data === 'string' ? res.data : JSON.stringify(res.data ?? '');
+    return { status: res.status, url: res.url || url, headers, text: text.length > MAX_BODY ? text.slice(0, MAX_BODY) : text };
+  }
+  throw new Error('Too many redirects');
 };
 
 /** XMLHttpRequest client with a real timeout/abort (old TV engines). */
