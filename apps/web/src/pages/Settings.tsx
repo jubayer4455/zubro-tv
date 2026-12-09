@@ -4,6 +4,7 @@ import { PINNABLE_ROWS } from '@janala/core';
 import { Button, Chip, F, FocusWrap, Zone } from '../components/ui';
 import { t, useLang } from '../lib/i18n';
 import { isAndroid, platform } from '../lib/platform';
+import { httpClient } from '../lib/http';
 import { openUrl } from '../lib/native';
 import { toast } from '../lib/store';
 import { APP_VERSION } from '../lib/version';
@@ -75,19 +76,28 @@ const ALL_CHECKS: { name: string; url: string; img?: boolean }[] = [
   { name: 'ZUBRO TV directory (http)', url: 'http://zubrotv.vercel.app/v1/whoami' },
 ];
 const CHECKS = typeof location !== 'undefined' && location.protocol === 'https:' ? ALL_CHECKS.filter((c) => c.url.startsWith('https://')) : ALL_CHECKS;
-function checkOne(c: { url: string; img?: boolean }): Promise<boolean> {
-  return new Promise((ok) => {
-    const done = (v: boolean) => (clearTimeout(timer), ok(v));
-    const timer = setTimeout(() => ok(false), 8000);
-    if (c.img) {
+async function checkOne(c: { url: string; img?: boolean }): Promise<boolean> {
+  if (c.img) {
+    return new Promise((ok) => {
+      const done = (v: boolean) => (clearTimeout(timer), ok(v));
+      const timer = setTimeout(() => ok(false), 8000);
       const im = new Image();
       im.onload = () => done(true);
       im.onerror = () => done(false);
       im.src = c.url + '?t=' + Date.now();
-    } else {
-      fetch(c.url, { cache: 'no-store' }).then((r) => done(r.ok), () => done(false));
+    });
+  }
+  try {
+    const r = await httpClient()({ url: c.url, timeoutMs: 8000 });
+    return r.status >= 200 && r.status < 400;
+  } catch {
+    try {
+      const r = await fetch(c.url, { cache: 'no-store' });
+      return r.ok;
+    } catch {
+      return false;
     }
-  });
+  }
 }
 function ConnectionCheck() {
   const [res, setRes] = useState<Record<string, boolean | null>>({});

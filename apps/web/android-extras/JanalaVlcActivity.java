@@ -55,7 +55,8 @@ public class JanalaVlcActivity extends Activity {
     private SeekBar bar;
     private boolean dragging = false;
     private long lengthMs = 0, lastTimeMs = 0, startMs = 0;
-    private boolean started = false, handedOver = false;
+    private boolean started = false, handedOver = false, pausedByUser = false;
+    private int voutCount = 0, timeTicks = 0;
     private String url, title, subsJson;
 
     // gestures
@@ -122,13 +123,9 @@ public class JanalaVlcActivity extends Activity {
         setContentView(root);
 
         ArrayList<String> opts = new ArrayList<>();
-        // Generous 8s read-ahead cache + persistent HTTP reconnect stops BDIX bitrate stutters & buffering
-        opts.add("--network-caching=8000");
-        opts.add("--file-caching=5000");
-        opts.add("--live-caching=4000");
+        // Balanced network caching & HTTP reconnect; avoid clock-synchro=0 / http-continuous which break MediaCodec frame rendering
+        opts.add("--network-caching=3500");
         opts.add("--http-reconnect");
-        opts.add("--http-continuous");
-        opts.add("--http-user-agent=Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36");
         opts.add("--audio-time-stretch");
         opts.add("--freetype-rel-fontsize=16");
         opts.add("--sub-autodetect-file");
@@ -144,16 +141,18 @@ public class JanalaVlcActivity extends Activity {
 
         Media m = new Media(vlc, Uri.parse(url));
         m.setHWDecoderEnabled(true, false);
-        m.addOption(":network-caching=8000");
-        m.addOption(":clock-jitter=0");
-        m.addOption(":clock-synchro=0");
         if (startMs > 0) m.addOption(":start-time=" + (startMs / 1000.0));
         mp.setMedia(m);
         m.release();
         mp.play();
         setControls(true);
-        // still nothing after 25 s → let ExoPlayer try
-        ui.postDelayed(() -> { if (!started) handOver(); }, 25_000);
+        // If video hasn't rendered / advanced past 0:00 within 10 s, automatically hand over to ExoPlayer
+        ui.postDelayed(() -> {
+            if (isFinishing() || handedOver || pausedByUser) return;
+            if (!started || (timeTicks < 2 && lastTimeMs <= startMs) || (timeTicks >= 3 && voutCount <= 0)) {
+                handOver();
+            }
+        }, 10_000);
     }
 
     // ── VLC events ──
@@ -162,14 +161,26 @@ public class JanalaVlcActivity extends Activity {
             case MediaPlayer.Event.Playing:
                 if (!started) {
                     started = true;
-                    addSubtitles();
-                    preferLanguages();
+                    ui.post(() -> {
+                        if (isFinishing() || mp == null) return;
+                        addSubtitles();
+                        preferLanguages();
+                    });
                 }
-                if (mode == 0) ui.post(hideHud);
-                playBtn.setImageResource(R.drawable.ic_p_pause);
+                ui.post(() -> {
+                    if (isFinishing()) return;
+                    if (mode == 0) hud.setVisibility(View.GONE);
+                    playBtn.setImageResource(R.drawable.ic_p_pause);
+                    bump();
+                });
                 break;
             case MediaPlayer.Event.Paused:
-                playBtn.setImageResource(R.drawable.ic_p_play);
+                ui.post(() -> {
+                    if (!isFinishing()) playBtn.setImageResource(R.drawable.ic_p_play);
+                });
+                break;
+            case MediaPlayer.Event.Vout:
+                voutCount = e.getVoutCount();
                 break;
             case MediaPlayer.Event.Buffering:
                 // Never pop "বাফার হচ্ছে / Buffering %" text over the center of the video
@@ -177,23 +188,35 @@ public class JanalaVlcActivity extends Activity {
                     ui.post(hideHud);
                 }
                 break;
-            case MediaPlayer.Event.LengthChanged:
-                lengthMs = e.getLengthChanged();
-                timeLen.setText(fmt(lengthMs));
+            case MediaPlayer.Event.LengthChanged: {
+                final long len = e.getLengthChanged();
+                lengthMs = len;
+                ui.post(() -> {
+                    if (!isFinishing()) timeLen.setText(fmt(len));
+                });
                 break;
-            case MediaPlayer.Event.TimeChanged:
-                lastTimeMs = e.getTimeChanged();
-                if (!dragging) {
-                    timeNow.setText(fmt(lastTimeMs));
-                    if (lengthMs > 0) bar.setProgress((int) (1000L * lastTimeMs / lengthMs));
-                }
+            }
+            case MediaPlayer.Event.TimeChanged: {
+                final long t = e.getTimeChanged();
+                lastTimeMs = t;
+                timeTicks++;
+                ui.post(() -> {
+                    if (isFinishing()) return;
+                    if (!dragging) {
+                        timeNow.setText(fmt(t));
+                        if (lengthMs > 0) bar.setProgress((int) (1000L * t / lengthMs));
+                    }
+                });
                 break;
+            }
             case MediaPlayer.Event.EndReached:
-                finishWith(hasNext ? "next" : "ended");
+                ui.post(() -> finishWith(hasNext ? "next" : "ended"));
                 break;
             case MediaPlayer.Event.EncounteredError:
-                if (!started) handOver();
-                else finishWith("error:vlc");
+                ui.post(() -> {
+                    if (!started || timeTicks < 2) handOver();
+                    else finishWith("error:vlc");
+                });
                 break;
         }
     }
@@ -360,8 +383,8 @@ public class JanalaVlcActivity extends Activity {
 
     private void togglePlay() {
         if (mp == null) return;
-        if (mp.isPlaying()) { mp.pause(); setControls(true); ui.removeCallbacks(hideControls); }
-        else { mp.play(); bump(); }
+        if (mp.isPlaying()) { pausedByUser = true; mp.pause(); setControls(true); ui.removeCallbacks(hideControls); }
+        else { pausedByUser = false; mp.play(); bump(); }
     }
 
     private void skip(int secs) {
@@ -532,11 +555,26 @@ public class JanalaVlcActivity extends Activity {
     }
 
     // ── helpers ──
+    private void releasePlayer() {
+        if (mp != null) {
+            try { mp.setEventListener(null); } catch (Throwable ignored) { }
+            try { mp.stop(); mp.detachViews(); } catch (Throwable ignored) { }
+            try { mp.release(); } catch (Throwable ignored) { }
+            mp = null;
+        }
+        if (vlc != null) {
+            try { vlc.release(); } catch (Throwable ignored) { }
+            vlc = null;
+        }
+    }
+
     private void handOver() {
         if (handedOver) return;
         handedOver = true;
+        releasePlayer();
         Intent i = new Intent(this, JanalaPlayerActivity.class);
         i.putExtras(getIntent());
+        if (lastTimeMs > 0) i.putExtra("startMs", lastTimeMs);
         i.addFlags(Intent.FLAG_ACTIVITY_FORWARD_RESULT);
         startActivity(i);
         finish();
@@ -564,12 +602,7 @@ public class JanalaVlcActivity extends Activity {
 
     @Override protected void onDestroy() {
         ui.removeCallbacksAndMessages(null);
-        if (mp != null) {
-            try { mp.stop(); mp.detachViews(); } catch (Throwable ignored) { }
-            mp.release();
-            mp = null;
-        }
-        if (vlc != null) { vlc.release(); vlc = null; }
+        releasePlayer();
         super.onDestroy();
     }
 
