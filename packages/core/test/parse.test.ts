@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { categorize, isGroupingFolder, isJunkFolder, looksLikeSeriesContainer, parseName, titleKey } from '../src/parse';
 import { banglaToLatin, search } from '../src/search';
-import { buildCatalog, buildRows } from '../src/catalog';
+import { buildCatalog, buildRows, byRow } from '../src/catalog';
 import { isAllowedServerUrl, stripSecrets, extractSession, isForbiddenHost } from '../src/net';
 import { parseCards, relativeTime } from '../src/connectors/cms';
 import { parseAutoindex } from '../src/connectors/autoindex';
@@ -161,6 +161,33 @@ describe('catalog + search', () => {
     const rows = buildRows(cat, { continueKeys: [cat.find((t) => t.title === 'Pathaan')!.key] });
     expect(rows[0]).toMatchObject({ id: 'continue' });
     expect(rows[0].items.map((t) => t.title)).toEqual(['Pathaan']);
+  });
+  it('trending matches titleKey without tmdbId and byRow serves full row lists', () => {
+    const extra = [
+      item('a', 'Inception', 2010, { addedAt: 10, categories: ['English', 'Thriller'], tags: ['Dual Audio'], quality: '2160p' }),
+      item('a', 'Interstellar', 2014, { addedAt: 9, categories: ['English', '4K'], tags: ['Dual Audio'], quality: '2160p' }),
+      item('a', 'The Dark Knight', 2008, { addedAt: 8, categories: ['English', 'Thriller'], tags: ['Dual Audio'], quality: '2160p' }),
+      item('s', 'Breaking Bad', 2008, { addedAt: 11, type: 'series', categories: ['English', 'Thriller'] }),
+    ];
+    const bigCat = buildCatalog([...items, ...extra]);
+    const rows = buildRows(bigCat, {
+      perRow: 2,
+      trending: new Set([titleKey('Inception', 2010, 'movie'), titleKey('Interstellar', 2014, 'movie'), titleKey('Dark Knight', 2008, 'movie')]),
+    });
+    expect(rows.find((r) => r.id === 'trending')?.items.map((t) => t.title)).toEqual(['Inception', 'Interstellar']);
+    expect(byRow(bigCat, '4k')).toHaveLength(3);
+    expect(byRow(bigCat, 'dual')).toHaveLength(3);
+    expect(byRow(bigCat, 'thriller')).toHaveLength(3);
+    expect(byRow(bigCat, 'new-series').map((t) => t.title)).toEqual(['Breaking Bad']);
+
+    // falls back to popular hits when Cinemeta trending has < 3 matches
+    const hitCat = buildCatalog([
+      item('a', 'Hit A', 2025, { hits: 50 }),
+      item('a', 'Hit B', 2025, { hits: 120 }),
+      item('a', 'Hit C', 2025, { hits: 80 }),
+    ]);
+    const fallbackRows = buildRows(hitCat, { trending: new Set(['tmdb:999999']) });
+    expect(fallbackRows.find((r) => r.id === 'trending')?.items.map((t) => t.title)).toEqual(['Hit B', 'Hit C', 'Hit A']);
   });
   it('search: typos, Bangla speech, years', () => {
     expect(search(cat, 'avngers endgam')[0].title).toBe('Avengers: Endgame');

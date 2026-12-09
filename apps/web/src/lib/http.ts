@@ -40,8 +40,13 @@ const nativeClient: HttpClient = async (req) => {
     }
     const loc = headers['location'];
     if (loc && (res.status === 301 || res.status === 302 || res.status === 303 || res.status === 307 || res.status === 308)) {
-      const nextUrl = new URL(loc, res.url || url).toString();
-      if (nextUrl !== url) {
+      let nextUrl = '';
+      try {
+        nextUrl = new URL(loc, res.url || url).toString();
+      } catch {
+        nextUrl = '';
+      }
+      if (nextUrl && nextUrl !== url) {
         url = nextUrl;
         if (res.status === 301 || res.status === 302 || res.status === 303) {
           if (method === 'POST') {

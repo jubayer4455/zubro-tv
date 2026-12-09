@@ -18,6 +18,12 @@ const bn = {
   about: 'সম্পর্কে', disclaimer: 'ZUBRO TV নিজে কোনো ভিডিও রাখে না; এটি শুধু আপনার ISP-র সার্ভারগুলো সুন্দরভাবে দেখায়।',
   allChannels: 'সব', tvVoiceHint: 'রিমোটের 🎤 চেপে ধরে নাম বলুন — বা কীবোর্ডে লিখুন', searchPhTv: 'মুভি, সিরিজ বা চ্যানেলের নাম…', liveHintTv: 'চ্যানেল বদলান · ↑ ↓ ধরন · OK চালু · RETURN লুকান', oneAudio: 'এই ভিডিওতে বাছাই করার মতো আর কোনো অডিও পাওয়া যায়নি।', voiceUnavailable: 'এই ডিভাইসে ভয়েস সার্চ চলছে না — নাম টাইপ করে খুঁজুন।', tapSound: 'শব্দ চালু করতে চাপুন', offAir: 'এই চ্যানেলটি এখন বন্ধ আছে। অন্য চ্যানেল দেখুন।', needApp: 'এই ওয়েবসাইট থেকে সরাসরি BDIX সার্ভার খোলা যায় না', needAppSub: 'Android/TV অ্যাপ ইনস্টল করুন অথবা PC-তে ZUBRO TV Hub চালান।',
   added: 'যোগ হয়েছে', partnerFound: 'টি পার্টনার সার্ভারও পাওয়া গেছে', newBadge: 'নতুন', serversOnline: 'টি সার্ভার চালু',
+  uploadM3u: 'M3U ফাইল আপলোড', m3uReadError: 'M3U ফাইল পড়া যায়নি', m3uAddedCount: 'টি চ্যানেল যোগ হয়েছে',
+  defaultTag: 'ডিফল্ট', disabledStatus: 'বন্ধ রাখা হয়েছে', enabledTag: 'চালু', enableTag: 'চালু করুন', disableTag: 'বন্ধ করুন',
+  syncChannels: 'সিঙ্ক', nextChannel: 'পরের চ্যানেল', playVlc: 'VLC-তে চালান',
+  channelList: 'চ্যানেল তালিকা', channelsOnlineHint: 'চ্যানেল চালু · CH+ / CH− দিয়ে বদলান',
+  searchChannelPh: 'চ্যানেল খুঁজুন (যেমন: Star Jalsha, NTV, 9XM, Sports)…', moreChannels: 'আরও চ্যানেল দেখুন',
+  liveSynced: '✓ লাইভ চ্যানেল আপডেট হয়েছে', okForSound: '🔇 OK চেপে সাউন্ড চালু করুন', syncChannelsLong: 'চ্যানেল সিঙ্ক করুন',
 };
 type Dict = typeof bn;
 const en: Dict = {
@@ -37,6 +43,12 @@ const en: Dict = {
   about: 'About', disclaimer: 'ZUBRO TV stores no videos; it only shows the servers your ISP already provides.',
   allChannels: 'All', tvVoiceHint: 'Hold the remote\'s 🎤 and say the name — or type it', searchPhTv: 'Movie, series or channel name…', liveHintTv: 'change channel · ↑ ↓ category · OK play · RETURN hide', oneAudio: 'No other audio track found in this video.', voiceUnavailable: "Voice search isn't available on this device — type the name instead.", tapSound: 'Tap for sound', offAir: 'This channel is off air right now. Try another one.', needApp: "This website can't open BDIX servers directly", needAppSub: 'Install the Android/TV app or run ZUBRO TV Hub on a PC.',
   added: 'Added', partnerFound: 'partner servers found too', newBadge: 'NEW', serversOnline: 'servers online',
+  uploadM3u: 'Upload M3U file', m3uReadError: 'Could not read M3U file', m3uAddedCount: 'channels added',
+  defaultTag: 'Default', disabledStatus: 'Disabled', enabledTag: 'Active', enableTag: 'Enable', disableTag: 'Disable',
+  syncChannels: 'Sync', nextChannel: 'Next channel', playVlc: 'Open in VLC',
+  channelList: 'Channel list', channelsOnlineHint: 'channels live · CH+ / CH− to zap',
+  searchChannelPh: 'Search channels (e.g. Star Jalsha, NTV, Sports)…', moreChannels: 'Load more channels',
+  liveSynced: '✓ Live channels updated', okForSound: '🔇 Press OK for sound', syncChannelsLong: 'Sync channels',
 };
 
 export type TKey = keyof Dict;

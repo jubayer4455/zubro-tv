@@ -28,7 +28,7 @@ const ChannelGridCard = memo(function ChannelGridCard({ c, active, onSelect }: {
         active ? 'bg-white/15 ring-2 ring-brand' : 'bg-white/5 hover:bg-white/10'
       } [&.is-focused]:scale-105 [&.is-focused]:bg-white [&.is-focused]:text-black`}
     >
-      <div className="grid aspect-video w-full place-items-center overflow-hidden rounded-xl bg-white">
+      <div className="grid aspect-video w-full place-items-center overflow-hidden rounded-xl bg-slate-200">
         <ChannelLogo c={c} />
       </div>
       <span className="line-clamp-1 text-center text-xs font-semibold">{c.name}</span>
@@ -115,7 +115,7 @@ export function Live() {
     setSyncing(true);
     try {
       await syncAdminNow(true);
-      toast('✓ লাইভ চ্যানেল আপডেট হয়েছে');
+      toast(t('liveSynced'));
     } finally {
       setSyncing(false);
     }
@@ -437,7 +437,7 @@ export function Live() {
         action={
           <Zone className="flex flex-wrap justify-center gap-3">
             <Button autoFocus icon={<RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />} onPress={manualSync}>
-              চ্যানেল সিঙ্ক করুন
+              {t('syncChannelsLong')}
             </Button>
             <Button variant="glass" onPress={() => nav('/servers')}>
               {t('addServer')}
@@ -477,15 +477,15 @@ export function Live() {
               <p className="text-white/65">{t('offAir')}</p>
               <div className="flex flex-wrap justify-center gap-3">
                 <Button autoFocus focusKey="TV_NEXT_CH" icon={<SkipForward className="h-5 w-5" />} onPress={playNextChannel}>
-                  পরবর্তী চ্যানেল
+                  {t('nextChannel')}
                 </Button>
                 {isAndroid() && (
                   <Button focusKey="TV_VLC_CH" variant="glass" icon={<Play className="h-5 w-5" />} onPress={openInVlc}>
-                    ZUBRO VLC প্লেয়ারে চালান
+                    {t('playVlc')}
                   </Button>
                 )}
                 <Button focusKey="TV_OPEN_LIST" variant="glass" onPress={() => (setDown(false), showUi())}>
-                  চ্যানেল তালিকা
+                  {t('channelList')}
                 </Button>
                 <Button focusKey="TV_EXIT_CH" variant="ghost" icon={<ArrowLeft className="h-5 w-5" />} onPress={exitLive}>
                   {t('back')}
@@ -497,7 +497,7 @@ export function Live() {
 
         {!ui && !down && banner && cur && (
           <div key={keyOf(cur)} className="pointer-events-none absolute left-10 top-8 flex items-center gap-4 rounded-2xl bg-black/80 px-5 py-3 shadow-2xl">
-            <div className="flex h-14 w-24 items-center justify-center overflow-hidden rounded-xl bg-white p-1">
+            <div className="flex h-14 w-24 items-center justify-center overflow-hidden rounded-xl bg-slate-200 p-1">
               <ChannelLogo c={cur} />
             </div>
             <div>
@@ -525,15 +525,15 @@ export function Live() {
               </div>
               <div className="flex items-center gap-2">
                 <Button variant="glass" icon={<SkipForward className="h-4 w-4" />} onPress={playNextChannel} className="px-4 py-2 text-sm">
-                  পরের চ্যানেল
+                  {t('nextChannel')}
                 </Button>
                 {isAndroid() && cur && (
                   <Button variant="glass" icon={<Play className="h-4 w-4" />} onPress={openInVlc} className="px-4 py-2 text-sm">
-                    VLC প্লেয়ার
+                    {t('playVlc')}
                   </Button>
                 )}
                 <Button variant="glass" icon={<RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />} onPress={manualSync} className="px-4 py-2 text-sm">
-                  সিঙ্ক
+                  {t('syncChannels')}
                 </Button>
                 {muted && (
                   <Button
@@ -588,7 +588,7 @@ export function Live() {
                       isActive ? 'bg-brand/85 ring-2 ring-white/70' : 'bg-white/10'
                     } [&.is-focused]:scale-105 [&.is-focused]:bg-white [&.is-focused]:text-black [&.is-focused]:ring-4 [&.is-focused]:ring-brand`}
                   >
-                    <div className="flex h-16 w-full items-center justify-center overflow-hidden rounded-xl bg-white p-1">
+                    <div className="flex h-16 w-full items-center justify-center overflow-hidden rounded-xl bg-slate-200 p-1">
                       <ChannelLogo c={c} />
                     </div>
                     <span className="w-full truncate text-center text-sm font-bold">{c.name}</span>
@@ -607,7 +607,7 @@ export function Live() {
 
         {!ui && muted && !down && (
           <div className="pointer-events-none absolute right-10 top-8 rounded-2xl bg-black/75 px-4 py-2.5 text-sm font-semibold text-white/90">
-            🔇 OK চেপে সাউন্ড চালু করুন
+            {t('okForSound')}
           </div>
         )}
       </div>
@@ -628,15 +628,15 @@ export function Live() {
                 <div className="flex flex-wrap justify-center gap-2">
                   {isAndroid() ? (
                     <Button icon={<Play className="h-4 w-4" />} onPress={openInVlc} className="text-sm">
-                      ZUBRO VLC প্লেয়ারে চালান
+                      {t('playVlc')}
                     </Button>
                   ) : (
                     <Button variant="glass" icon={<ExternalLink className="h-4 w-4" />} onPress={openInVlc} className="text-sm">
-                      বাইরের প্লেয়ারে খুলুন
+                      {t('openExternal')}
                     </Button>
                   )}
                   <Button variant="glass" icon={<SkipForward className="h-4 w-4" />} onPress={playNextChannel} className="text-sm">
-                    পরবর্তী চ্যানেল
+                    {t('nextChannel')}
                   </Button>
                 </div>
               </div>
@@ -667,11 +667,11 @@ export function Live() {
           <div className="flex items-center justify-between gap-2">
             <h1 className="text-3xl font-black md:text-4xl">{t('live')}</h1>
             <Button variant="glass" icon={<RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />} onPress={manualSync} className="text-sm">
-              সিঙ্ক
+              {t('syncChannels')}
             </Button>
           </div>
           <p className="text-white/55">
-            {list.length} / {channels.length} চ্যানেল চালু · CH+ / CH− দিয়ে বদলান
+            {list.length} / {channels.length} {t('channelsOnlineHint')}
           </p>
 
           <FocusWrap className="relative rounded-2xl">
@@ -679,7 +679,7 @@ export function Live() {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="চ্যানেল খুঁজুন (যেমন: Star Jalsha, NTV, 9XM, Sports)…"
+              placeholder={t('searchChannelPh')}
               className="w-full rounded-2xl border border-white/10 bg-white/5 py-3 pl-10 pr-9 text-sm text-white outline-none placeholder:text-white/35 focus:border-white/40"
             />
             {query && (
@@ -695,12 +695,12 @@ export function Live() {
             </Button>
             {cur && (
               <Button variant="glass" icon={<SkipForward className="h-4 w-4" />} onPress={playNextChannel} className="text-sm">
-                পরের চ্যানেল
+                {t('nextChannel')}
               </Button>
             )}
             {isAndroid() && cur && (
               <Button variant="glass" icon={<Play className="h-4 w-4" />} onPress={openInVlc} className="text-sm">
-                VLC প্লেয়ার
+                {t('playVlc')}
               </Button>
             )}
           </div>
@@ -722,7 +722,7 @@ export function Live() {
       </Zone>
       {visibleCount < list.length && (
         <div ref={moreRef} className="mt-6 flex justify-center">
-          <Chip onPress={() => setVisibleCount((v) => Math.min(list.length, v + DESKTOP_PAGE))}>আরও চ্যানেল দেখুন ({list.length - visibleCount}+)</Chip>
+          <Chip onPress={() => setVisibleCount((v) => Math.min(list.length, v + DESKTOP_PAGE))}>{t('moreChannels')} ({list.length - visibleCount}+)</Chip>
         </div>
       )}
     </div>

@@ -21,6 +21,7 @@ export function TitlePage() {
   useLang();
   const nav = useNavigate();
   const { key = '' } = useParams();
+  const ready = useStore((s) => s.ready);
   const title = useStore((s) => s.catalog.find((x) => x.key === decodeURIComponent(key)));
   const progress = useStore((s) => s.progress);
   const [opts, setOpts] = useState<SourceOption[]>([]);
@@ -41,7 +42,16 @@ export function TitlePage() {
   const seasons = useMemo(() => [...new Set(cur?.episodes?.map((e) => e.season) ?? [])], [cur]);
   const curSeason = season ?? seasons[0] ?? 1;
 
-  if (!title) return <Empty icon={<Server className="h-8 w-8" />} title={t('noResults')} />;
+  if (!title) {
+    if (!ready) {
+      return (
+        <div className="grid min-h-[60vh] place-items-center">
+          <Spinner />
+        </div>
+      );
+    }
+    return <Empty icon={<Server className="h-8 w-8" />} title={t('noResults')} />;
+  }
   const m = title.meta;
 
   const toPlayback = (file: MediaFile, label: string, alternatives: MediaFile[], ep?: Episode): Playback => {

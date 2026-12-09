@@ -202,7 +202,7 @@ function WebLiveHome() {
                   onPress={() => openCh(c)}
                   className="flex w-32 shrink-0 flex-col items-center gap-2 rounded-2xl bg-white/5 p-3 transition-transform duration-150 hover:-translate-y-0.5 hover:bg-white/10 md:w-36 [&.is-focused]:bg-white [&.is-focused]:text-black"
                 >
-                  <div className="grid aspect-video w-full place-items-center overflow-hidden rounded-xl bg-white p-1.5">
+                  <div className="grid aspect-video w-full place-items-center overflow-hidden rounded-xl bg-slate-200 p-1.5">
                     <HomeChannelThumb c={c} />
                   </div>
                   <span className="line-clamp-1 text-center text-xs font-semibold">{c.name}</span>

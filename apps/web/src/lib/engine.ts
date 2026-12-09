@@ -17,6 +17,7 @@ import {
   isPrivateIPv4,
   parseM3U,
   probe,
+  titleKey,
   toServerEntry,
   type Channel,
   type Ctx,
@@ -605,7 +606,17 @@ export async function init() {
   rebuild();
   directory.whoami().then((w) => w && useStore.setState({ isp: w.isp }));
   directory.trending().then((list) => {
-    trendingIds = new Set(list.map((x) => `tmdb:${x.tmdbId}`));
+    const ids = new Set<string>();
+    for (const x of list) {
+      if (x.tmdbId) ids.add(`tmdb:${x.tmdbId}`);
+      if (x.imdbId) ids.add(`imdb:${x.imdbId}`);
+      if (x.title) {
+        const tp = x.type === 'series' ? 'series' : 'movie';
+        ids.add(titleKey(x.title, x.year, tp));
+        ids.add(titleKey(x.title, undefined, tp));
+      }
+    }
+    trendingIds = ids;
     scheduleRebuild(500);
   });
   refresh().then(() => discover());

@@ -1,4 +1,4 @@
-import { byCategory, freshness } from '@janala/core';
+import { byCategory, byRow, PINNABLE_ROWS } from '@janala/core';
 import { setFocus } from '@noriginmedia/norigin-spatial-navigation';
 import { Clapperboard, Radio, RefreshCw, Server } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -50,14 +50,11 @@ export function Browse() {
 
   const list = useMemo(() => {
     if (type) return byCategory(catalog, cat, type);
-    // "See all" for a home row: same filter, whole catalog
-    if (!row) return [];
+    const extra = byRow(catalog, id);
+    if (!row) return extra;
     const keys = new Set(row.items.map((x) => x.key));
-    const sample = row.items[0];
-    const cats = sample ? sample.categories.filter((c) => row.items.every((x) => x.categories.includes(c))) : [];
-    const more = cats.length ? catalog.filter((x) => cats.every((c) => x.categories.includes(c)) && !keys.has(x.key)) : [];
-    return [...row.items, ...more.sort((a, b) => freshness(b) - freshness(a))];
-  }, [catalog, cat, type, row]);
+    return [...row.items, ...extra.filter((x) => !keys.has(x.key))];
+  }, [catalog, cat, type, id, row]);
 
   // back from a movie: the remote lands on the same card again
   useEffect(() => {
@@ -70,7 +67,13 @@ export function Browse() {
     const i = last ? list.findIndex((x) => x.key === last) : -1;
     if (i < 0) return;
     if (i >= limit) setLimit(Math.ceil((i + 1) / PAGE) * PAGE);
-    const t = window.setTimeout(() => setFocus('B:' + last), 150);
+    const t = window.setTimeout(() => {
+      try {
+        setFocus('B:' + last);
+      } catch {
+        /* focus key not mounted */
+      }
+    }, 150);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [list.length > 0]);
@@ -88,7 +91,22 @@ export function Browse() {
     return () => io.disconnect();
   }, [limit, list.length]);
 
-  const heading = type ? (type === 'movie' ? (lang === 'bn' ? 'মুভি' : 'Movies') : lang === 'bn' ? 'সিরিজ' : 'TV & Web Series') : lang === 'bn' ? row?.titleBn : row?.title;
+  const rowMeta = useMemo(() => {
+    if (row) return row;
+    const pin = PINNABLE_ROWS.find((r) => r.id === id);
+    if (pin) return { title: pin.en, titleBn: pin.bn };
+    const special: Record<string, { title: string; titleBn: string }> = {
+      trending: { title: 'Trending now', titleBn: 'এখন ট্রেন্ডিং' },
+      new: { title: 'Just added', titleBn: 'নতুন এসেছে' },
+      'new-movies': { title: 'New movies', titleBn: 'নতুন মুভি' },
+      'new-series': { title: 'New TV & web series', titleBn: 'নতুন সিরিজ' },
+      top: { title: 'Top rated', titleBn: 'সেরা রেটিং' },
+      continue: { title: 'Continue watching', titleBn: 'আবার দেখুন' },
+    };
+    return special[id];
+  }, [row, id]);
+
+  const heading = type ? (type === 'movie' ? (lang === 'bn' ? 'মুভি' : 'Movies') : lang === 'bn' ? 'সিরিজ' : 'TV & Web Series') : lang === 'bn' ? rowMeta?.titleBn : rowMeta?.title;
 
   if (!catalog.length && !canBrowseServers()) {
     return (

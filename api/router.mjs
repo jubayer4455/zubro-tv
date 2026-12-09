@@ -514,19 +514,32 @@ export default async function handler(req, res) {
     }
 
     // 6. Metadata & Trending Fallback (via Cinemeta)
+    const normMeta = (s) =>
+      String(s || '')
+        .toLowerCase()
+        .normalize('NFKD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+
     if (path === '/v1/trending') {
       try {
-        const r = await fetch('https://v3-cinemeta.strem.io/catalog/movie/top.json', { signal: AbortSignal.timeout(5000) });
-        const j = r.ok ? await r.json() : { metas: [] };
-        const items = (j.metas || []).slice(0, 24).map((m, idx) => ({
-          tmdbId: idx + 1,
+        const [mvRes, tvRes] = await Promise.allSettled([
+          fetch('https://v3-cinemeta.strem.io/catalog/movie/top.json', { signal: AbortSignal.timeout(5000) }),
+          fetch('https://v3-cinemeta.strem.io/catalog/series/top.json', { signal: AbortSignal.timeout(5000) }),
+        ]);
+        const mv = mvRes.status === 'fulfilled' && mvRes.value.ok ? (await mvRes.value.json()).metas || [] : [];
+        const tv = tvRes.status === 'fulfilled' && tvRes.value.ok ? (await tvRes.value.json()).metas || [] : [];
+        const mapItem = (m, type) => ({
           imdbId: m.id,
           title: m.name,
-          year: Number(String(m.releaseInfo || '').slice(0, 4)) || undefined,
+          year: Number(String(m.releaseInfo ?? m.year ?? '').slice(0, 4)) || undefined,
           poster: m.poster,
           backdrop: m.background,
-          type: 'movie',
-        }));
+          rating: Number(m.imdbRating) || undefined,
+          type,
+        });
+        const items = [...mv.slice(0, 20).map((m) => mapItem(m, 'movie')), ...tv.slice(0, 12).map((m) => mapItem(m, 'series'))];
         return sendJson(res, 200, { items }, 'public, max-age=3600, s-maxage=3600');
       } catch {
         return sendJson(res, 200, { items: [] });
@@ -534,7 +547,72 @@ export default async function handler(req, res) {
     }
 
     if (path === '/v1/meta') {
-      return sendJson(res, 200, null);
+      const q = (urlObj.searchParams.get('q') || '').trim();
+      if (!q) return sendJson(res, 200, null);
+      const t = urlObj.searchParams.get('t') === 'series' ? 'series' : 'movie';
+      const y = Number(urlObj.searchParams.get('y')) || undefined;
+      try {
+        const sr = await fetch(`https://v3-cinemeta.strem.io/catalog/${t}/top/search=${encodeURIComponent(q)}.json`, {
+          signal: AbortSignal.timeout(5000),
+        });
+        const sj = sr.ok ? await sr.json() : { metas: [] };
+        const nq = normMeta(q);
+        let best = null;
+        let bestScore = -1;
+        for (const m of (sj.metas || []).slice(0, 12)) {
+          const nm = normMeta(m.name);
+          const my = Number(String(m.releaseInfo ?? m.year ?? '').slice(0, 4)) || undefined;
+          let sc = nm === nq ? 10 : nm.startsWith(nq + ' ') || nq.startsWith(nm + ' ') ? 5 : 0;
+          if (!sc) {
+            const wa = new Set(nq.split(' ').filter(Boolean));
+            const wb = new Set(nm.split(' ').filter(Boolean));
+            let hit = 0;
+            for (const w of wa) if (wb.has(w)) hit++;
+            const ov = hit / Math.max(wa.size, wb.size, 1);
+            if (ov >= 0.75) sc = 4;
+          }
+          if (!sc) continue;
+          if (y && my) {
+            if (my === y) sc += 3;
+            else if (Math.abs(my - y) === 1) sc += 1;
+            else if (Math.abs(my - y) > 2) continue;
+          }
+          if (sc > bestScore) {
+            bestScore = sc;
+            best = m;
+          }
+        }
+        if (!best) return sendJson(res, 200, null, 'public, max-age=3600');
+        let full = best;
+        try {
+          const fr = await fetch(`https://v3-cinemeta.strem.io/meta/${t}/${encodeURIComponent(best.id)}.json`, {
+            signal: AbortSignal.timeout(4000),
+          });
+          if (fr.ok) {
+            const fj = await fr.json();
+            if (fj?.meta) full = fj.meta;
+          }
+        } catch {
+          /* fall back to search summary */
+        }
+        const meta = {
+          imdbId: full.id,
+          title: full.name,
+          year: Number(String(full.releaseInfo ?? full.year ?? '').slice(0, 4)) || y,
+          poster: full.poster,
+          backdrop: full.background,
+          overview: full.description,
+          rating: Number(full.imdbRating) || undefined,
+          genres: full.genres ?? full.genre,
+          cast: Array.isArray(full.cast) ? full.cast.slice(0, 6) : undefined,
+          director: Array.isArray(full.director) ? full.director : full.director ? [full.director] : undefined,
+          runtime: full.runtime,
+          trailer: full.trailers?.[0]?.source || full.trailerStreams?.[0]?.ytId,
+        };
+        return sendJson(res, 200, meta, 'public, max-age=86400, s-maxage=86400');
+      } catch {
+        return sendJson(res, 200, null);
+      }
     }
 
     // 7. Website User Reviews

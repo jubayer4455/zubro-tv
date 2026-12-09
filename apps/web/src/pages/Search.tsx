@@ -79,7 +79,10 @@ export function Search() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'BrowserSearch' || e.key === 'Search' || e.keyCode === 84) {
+      const target = e.target as HTMLElement | null;
+      const typing = target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.isContentEditable;
+      if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === 'BrowserSearch' || e.key === 'Search' || (e.key.length !== 1 && e.keyCode === 84)) {
         e.preventDefault();
         if (voiceSupported()) mic();
         else input.current?.focus();
@@ -87,7 +90,7 @@ export function Search() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  });
+  }, []);
 
   useEffect(() => {
     if (!isTV()) return;

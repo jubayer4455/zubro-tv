@@ -2,7 +2,7 @@
   "version": 2,
   "framework": null,
   "installCommand": "npm ci",
-  "buildCommand": "APP_VERSION=1.0.15 npm run build -w apps/web && APP_VERSION=1.0.15 node scripts/make-site.mjs",
+  "buildCommand": "APP_VERSION=1.0.16 npm run build -w apps/web && APP_VERSION=1.0.16 node scripts/make-site.mjs",
   "outputDirectory": "site/public",
   "rewrites": [
     { "source": "/admin", "destination": "/admin.html" },

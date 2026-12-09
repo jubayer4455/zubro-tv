@@ -134,30 +134,61 @@ const ROWS: [string, string, string, (t: Title) => boolean][] = [
 /** Row ids a viewer can pin to the top of Home (Settings → "সবার ওপরে"). */
 export const PINNABLE_ROWS = ROWS.map(([id, en, bn]) => ({ id, en, bn }));
 
+function matchTrending(t: Title, set: Set<string>): boolean {
+  if (set.has(t.key) || set.has(t.key.replace(/:[^:]*$/, ':'))) return true;
+  if (t.meta?.imdbId && set.has(`imdb:${t.meta.imdbId}`)) return true;
+  if (t.meta?.tmdbId && set.has(`tmdb:${t.meta.tmdbId}`)) return true;
+  return false;
+}
+
+/** Return the full ordered title list backing any Home row id (for "See all" and buildRows). */
+export function byRow(catalog: Title[], rowId: string, opts: { trending?: Set<string>; continueKeys?: string[] } = {}): Title[] {
+  if (rowId === 'continue') {
+    if (!opts.continueKeys?.length) return [];
+    const byKey = new Map(catalog.map((t) => [t.key, t]));
+    return opts.continueKeys.map((k) => byKey.get(k)).filter(Boolean) as Title[];
+  }
+  if (rowId === 'trending') {
+    const matched = opts.trending?.size ? catalog.filter((t) => matchTrending(t, opts.trending!)) : [];
+    const popular = [...catalog].filter((t) => t.hits > 0).sort((a, b) => b.hits - a.hits);
+    if (matched.length >= 3) return matched;
+    if (popular.length >= 3) {
+      const seen = new Set(matched.map((t) => t.key));
+      return [...matched, ...popular.filter((t) => !seen.has(t.key))];
+    }
+    return matched.length ? matched : popular;
+  }
+  if (rowId === 'top') {
+    return [...catalog].filter((t) => (t.meta?.rating ?? 0) >= 7.5).sort((a, b) => (b.meta!.rating ?? 0) - (a.meta!.rating ?? 0));
+  }
+  const byFresh = [...catalog].filter((t) => !t.tags.includes('CAM')).sort((a, b) => freshness(b) - freshness(a));
+  if (rowId === 'new') return byFresh;
+  if (rowId === 'new-movies') return byFresh.filter((t) => t.type === 'movie');
+  if (rowId === 'new-series') return byFresh.filter((t) => t.type === 'series');
+  const rule = ROWS.find(([id]) => id === rowId);
+  return rule ? byFresh.filter(rule[3]) : [];
+}
+
 /**
  * opts.pin: row ids the viewer chose to keep on top (right after "Continue watching").
  * opts.watched: keys of titles the household actually watched — categories they watch most move up by themselves.
  */
 export function buildRows(catalog: Title[], opts: { trending?: Set<string>; perRow?: number; continueKeys?: string[]; pin?: string[]; watched?: string[] } = {}): Row[] {
   const per = opts.perRow ?? 40;
-  const byFresh = [...catalog].filter((t) => !t.tags.includes('CAM')).sort((a, b) => freshness(b) - freshness(a));
   const rows: Row[] = [];
   const add = (id: string, title: string, titleBn: string, items: Title[], min = 3) => {
     if (items.length >= min) rows.push({ id, title, titleBn, items: items.slice(0, per) });
   };
   if (opts.continueKeys?.length) {
-    const byKey = new Map(catalog.map((t) => [t.key, t]));
-    add('continue', 'Continue watching', 'আবার দেখুন', opts.continueKeys.map((k) => byKey.get(k)).filter(Boolean) as Title[], 1);
+    add('continue', 'Continue watching', 'আবার দেখুন', byRow(catalog, 'continue', opts), 1);
   }
-  const trending = opts.trending?.size
-    ? catalog.filter((t) => opts.trending!.has(t.meta?.tmdbId ? `tmdb:${t.meta.tmdbId}` : t.key))
-    : [...catalog].filter((t) => t.hits > 0).sort((a, b) => b.hits - a.hits);
-  add('trending', 'Trending now', 'এখন ট্রেন্ডিং', trending);
+  add('trending', 'Trending now', 'এখন ট্রেন্ডিং', byRow(catalog, 'trending', opts));
+  const byFresh = byRow(catalog, 'new');
   add('new', 'Just added', 'নতুন এসেছে', byFresh);
   add('new-movies', 'New movies', 'নতুন মুভি', byFresh.filter((t) => t.type === 'movie'));
   add('new-series', 'New TV & web series', 'নতুন সিরিজ', byFresh.filter((t) => t.type === 'series'));
   for (const [id, en, bn, test] of ROWS) add(id, en, bn, byFresh.filter(test));
-  add('top', 'Top rated', 'সেরা রেটিং', [...catalog].filter((t) => (t.meta?.rating ?? 0) >= 7.5).sort((a, b) => (b.meta!.rating ?? 0) - (a.meta!.rating ?? 0)));
+  add('top', 'Top rated', 'সেরা রেটিং', byRow(catalog, 'top'));
 
   // personal order: pinned rows first, then categories this household watches most
   const pin = opts.pin ?? [];

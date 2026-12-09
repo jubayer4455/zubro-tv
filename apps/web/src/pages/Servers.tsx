@@ -76,15 +76,15 @@ export function AddServerBox({ compact = false }: { compact?: boolean }) {
               try {
                 const txt = await f.text();
                 const cnt = await addM3uFile(f.name, txt);
-                toast(`✓ ${f.name} (${cnt}টি চ্যানেল যোগ হয়েছে)`);
+                toast(`✓ ${f.name} (${cnt} ${t('m3uAddedCount')})`);
               } catch (err) {
-                toast(err instanceof Error ? err.message : 'M3U ফাইল পড়া যায়নি', 'err');
+                toast(err instanceof Error ? err.message : t('m3uReadError'), 'err');
               }
             };
             inp.click();
           }}
         >
-          M3U ফাইল আপলোড
+          {t('uploadM3u')}
         </Button>
       </Zone>
       {mode === 'qr' && <QrScan onClose={() => setMode('none')} onResult={(v) => submit(v)} />}
@@ -186,14 +186,18 @@ export function DiscoveryBar() {
 function Pair({ onResult, onClose }: { onResult: (v: string) => void; onClose: () => void }) {
   const [code, setCode] = useState<string>();
   const [img, setImg] = useState<string>();
+  const onResultRef = useRef(onResult);
+  const onCloseRef = useRef(onClose);
+  onResultRef.current = onResult;
+  onCloseRef.current = onClose;
   useEffect(() => {
     let alive = true;
     let timer: number;
     directory.newPair().then(async (p) => {
       if (!alive) return;
-      if (!p?.code || !/^\d{6}$/.test(p.code)) {
+      if (!p?.code || !/^[A-Z0-9]{4,8}$/i.test(p.code)) {
         toast(t('pairFailed'), 'err');
-        return onClose();
+        return onCloseRef.current();
       }
       setCode(p.code);
       const QRCode = await import('qrcode');
@@ -201,21 +205,25 @@ function Pair({ onResult, onClose }: { onResult: (v: string) => void; onClose: (
       const poll = async () => {
         const r = await directory.pollPair(p.code);
         if (!alive) return;
-        if (r?.url) onResult(r.url);
-        else timer = window.setTimeout(poll, 3000);
+        if (r?.url) {
+          onResultRef.current(r.url);
+          onCloseRef.current();
+        } else {
+          timer = window.setTimeout(poll, 3000);
+        }
       };
       poll();
     }).catch(() => {
       // no internet / directory unreachable: say so instead of an empty white box
       if (!alive) return;
       toast(t('pairFailed'), 'err');
-      onClose();
+      onCloseRef.current();
     });
     return () => {
       alive = false;
       clearTimeout(timer);
     };
-  }, [onResult]);
+  }, []);
   return (
     <div className="mt-5 flex flex-col items-center gap-4 rounded-2xl bg-white p-6 text-center text-black sm:flex-row sm:text-left">
       {img ? <img src={img} alt="QR" className="h-44 w-44" /> : <div className="grid h-44 w-44 place-items-center"><Spinner className="h-8 w-8 text-black" /></div>}
@@ -301,21 +309,21 @@ export function Servers() {
                 <div className="flex items-center gap-2">
                   <span className="truncate font-semibold">{s.name}</span>
                   <span className="shrink-0 rounded-md bg-white/10 px-1.5 py-0.5 text-[0.625rem] font-semibold uppercase tracking-wide text-white/70">{KIND_LABEL[s.kind] ?? s.kind}</span>
-                  {s.admin && <span className="shrink-0 rounded-md bg-bd-green/20 px-1.5 py-0.5 text-[0.625rem] font-semibold text-bd-green">ডিফল্ট</span>}
+                  {s.admin && <span className="shrink-0 rounded-md bg-bd-green/20 px-1.5 py-0.5 text-[0.625rem] font-semibold text-bd-green">{t('defaultTag')}</span>}
                 </div>
                 <div className="truncate text-xs text-white/45">
                   {hostStr}
-                  {isOff ? ' · বন্ধ রাখা হয়েছে' : s.reachable ? ` · ${s.latencyMs ?? 1} ms · ${counts.get(s.id) ?? 0} ${t('items')}` : s.reachable === false ? ` · ${t('notReachable')}` : ''}
+                  {isOff ? ` · ${t('disabledStatus')}` : s.reachable ? ` · ${s.latencyMs ?? 1} ms · ${counts.get(s.id) ?? 0} ${t('items')}` : s.reachable === false ? ` · ${t('notReachable')}` : ''}
                 </div>
               </div>
               {s.admin ? (
                 <F
                   onPress={() => toggleServer(s.id, isOff)}
-                  title={isOff ? 'চালু করুন' : 'বন্ধ করুন'}
+                  title={isOff ? t('enableTag') : t('disableTag')}
                   className={`flex h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-bold ${isOff ? 'bg-white/10 text-white/70' : 'bg-bd-green/20 text-bd-green'} hover:bg-white/20 [&.is-focused]:bg-white [&.is-focused]:text-black`}
                 >
                   <Power className="h-3.5 w-3.5" />
-                  {isOff ? 'চালু করুন' : 'চালু'}
+                  {isOff ? t('enableTag') : t('enabledTag')}
                 </F>
               ) : (
                 <>

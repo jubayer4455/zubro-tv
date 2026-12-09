@@ -108,7 +108,7 @@ async function proxy(req: IncomingMessage, res: ServerResponse) {
     for (let hop = 0; hop < 5; hop++) {
       r = await fetch(target, {
         method,
-        headers: Object.fromEntries(Object.entries(body.headers ?? {}).filter(([k]) => /^(accept|content-type|x-emby-[a-z-]+|authorization)$/i.test(k))),
+        headers: Object.fromEntries(Object.entries(body.headers ?? {}).filter(([k]) => /^(accept|content-type|x-emby-[a-z-]+|authorization|user-agent)$/i.test(k))),
         body: method === 'POST' ? body.body : undefined,
         redirect: 'manual',
         signal: ctrl.signal,
